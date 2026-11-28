@@ -1,0 +1,279 @@
+package id.quranova.app.data
+
+import id.quranova.app.ui.components.AttendanceKind
+
+enum class Role(val label: String, val meta: String) {
+    ADMIN("Admin", "Otoritas sistem"),
+    DOSEN("Dosen Pengampu", "Pemegang keputusan nilai"),
+    PEMENTOR("Pementor", "Pembimbing kelompok"),
+    PJ("PJ Kelas", "Penanggung jawab kelompok"),
+    MAHASISWA("Mahasiswa", "Peserta mentoring"),
+}
+
+enum class Gender(val label: String) {
+    IKHWAN("Ikhwan"), AKHWAT("Akhwat")
+}
+
+data class User(
+    val id: String,
+    val nimNip: String,
+    val name: String,
+    val role: Role,
+    val gender: Gender?,
+    val meta: String,
+    val phone: String = "",
+)
+
+data class ClassInfo(
+    val code: String,
+    val short: String,
+    val name: String,
+    val department: String,
+    val year: String,
+    val dosen: String,
+    val meetingNow: Int = 7,
+    val meetingsTotal: Int = 16,
+    val combined: Boolean = false,
+)
+
+data class Group(
+    val id: String,
+    val name: String,
+    val gender: Gender,
+    val mentor: String,
+    val mentorPhone: String,
+    val pj: String,
+    val members: Int,
+    val combined: Boolean = false,
+)
+
+data class Student(
+    val id: String,
+    val nim: String,
+    val name: String,
+    val gender: Gender,
+    val group: String,
+    val isPj: Boolean = false,
+    val registered: Boolean = true,
+)
+
+data class Weights(
+    val attendance: Int = 15,
+    val assignment: Int = 20,
+    val quiz: Int = 20,
+    val memorization: Int = 30,
+    val mentor: Int = 15,
+) {
+    val total: Int get() = attendance + assignment + quiz + memorization + mentor
+}
+
+data class Progress(
+    val student: Student,
+    val attendance: List<AttendanceKind>,
+    val tugasDone: Int,
+    val tugasTotal: Int,
+    val avgAssignment: Double,
+    val quizDone: Int,
+    val quizTotal: Int,
+    val avgQuiz: Double,
+    val surahPassed: Int,
+    val avgHafalan: Double,
+    val mentorScore: Double,
+) {
+    val hadir: Int get() = attendance.count { it == AttendanceKind.HADIR }
+    val meetingsHeld: Int get() = attendance.count { it != AttendanceKind.BELUM }.coerceAtLeast(1)
+    val attendancePct: Double get() = hadir * 100.0 / meetingsHeld
+    val hafalanPct: Double get() = surahPassed * 100.0 / 25.0
+
+    fun recommended(w: Weights): Double =
+        attendancePct * w.attendance / 100.0 +
+            avgAssignment * w.assignment / 100.0 +
+            avgQuiz * w.quiz / 100.0 +
+            hafalanPct * w.memorization / 100.0 +
+            mentorScore * w.mentor / 100.0
+
+    /** Kontribusi 20% ke mata kuliah Agama (siakad_20pct_contribution). */
+    fun siakadContribution(w: Weights): Double = recommended(w) * 0.2
+
+    fun letter(w: Weights): String = letterFor(recommended(w), surahPassed, mentorScore)
+
+    fun rawLetter(w: Weights): String = letterFor(recommended(w))
+
+    fun eligibleForA(w: Weights): Boolean =
+        surahPassed >= 20 && mentorScore >= 60.0 && recommended(w) >= 85.0
+
+    /** Skor angka sudah A, tetapi hafalan atau mentoring menahan hurufnya. */
+    fun blockedFromA(w: Weights): Boolean = recommended(w) >= 85.0 && !eligibleForA(w)
+}
+
+fun letterFor(score: Double, surahPassed: Int = 25, mentorScore: Double = 100.0): String {
+    val raw = when {
+        score >= 85 -> "A"
+        score >= 80 -> "A-"
+        score >= 75 -> "B+"
+        score >= 70 -> "B"
+        score >= 65 -> "B-"
+        score >= 60 -> "C+"
+        score >= 55 -> "C"
+        score >= 45 -> "D"
+        else -> "E"
+    }
+    // Syarat Dosen: A hanya jika >=20 surah lulus dan mentoring di atas C.
+    return if (raw == "A" && (surahPassed < 20 || mentorScore < 60.0)) "A-" else raw
+}
+
+data class Surah(
+    val number: Int,
+    val latin: String,
+    val arabic: String,
+    val ayah: Int,
+    val id: Int = 0,
+)
+
+enum class MemorizationStatus(val label: String) {
+    BELUM_SETOR("Belum setor"),
+    MENUNGGU_REVIEW("Menunggu review"),
+    PERLU_PERBAIKAN("Perlu perbaikan"),
+    LULUS("Lulus"),
+}
+
+data class Memorization(
+    val surah: Int,
+    val status: MemorizationStatus,
+    val score: Double? = null,
+    val note: String? = null,
+    val id: Long? = null,
+    val videoUrl: String? = null,
+    val videoPath: String? = null,
+) {
+    val passed: Boolean get() = status == MemorizationStatus.LULUS
+}
+
+data class AttendanceSession(
+    val meeting: Int,
+    val date: String,
+    val topic: String,
+    val status: AttendanceKind,
+    val note: String? = null,
+    val id: Long? = null,
+)
+
+data class Material(
+    val meeting: Int,
+    val title: String,
+    val summary: String,
+    val date: String,
+    val file: String,
+    val url: String? = null,
+)
+
+data class Assignment(
+    val id: String,
+    val title: String,
+    val meeting: Int,
+    val due: String,
+    val dueNote: String,
+    val instructions: String,
+    val submitted: Boolean,
+    val version: Int = 0,
+    val score: Double? = null,
+    val feedback: String? = null,
+    val summary: String? = null,
+    val fileUrl: String? = null,
+)
+
+data class QuizQuestion(
+    val text: String,
+    val options: List<String>,
+    val correct: Int,
+)
+
+data class Quiz(
+    val id: String,
+    val title: String,
+    val questions: List<QuizQuestion>,
+    val durationMin: Int,
+    val window: String,
+    val done: Boolean = false,
+    val score: Double? = null,
+)
+
+data class Slot(
+    val id: String,
+    val mentor: String,
+    val day: String,
+    val date: String,
+    val time: String,
+    val subuh: Boolean,
+    val takenBy: String? = null,
+    val published: Boolean = true,
+    val mentorId: Long? = null,
+    val gender: Gender? = null,
+    val status: String? = null,
+    val isoDate: String? = null,
+    val start: String? = null,
+    val end: String? = null,
+    val number: Int = 0,
+)
+
+data class Booking(
+    val id: String,
+    val mentor: String,
+    val date: String,
+    val time: String,
+    val status: String,
+    val note: String,
+    val slotId: Long? = null,
+    val groupId: Long? = null,
+    val rawStatus: String? = null,
+)
+
+data class Availability(
+    val id: Long,
+    val day: Int,
+    val dayName: String,
+    val start: String,
+    val end: String,
+) {
+    val time: String get() = "${start.replace(':', '.')}–${end.replace(':', '.')}"
+}
+
+data class PendingSetoran(
+    val id: Long,
+    val studentName: String,
+    val surahNumber: Int,
+    val surahLatin: String,
+    val ayah: Int,
+    val videoUrl: String?,
+    val videoPath: String?,
+    val note: String?,
+    val submittedAt: String,
+)
+
+data class PendingSubmission(
+    val id: Long,
+    val assignmentTitle: String,
+    val studentName: String,
+    val version: Int,
+    val fileUrl: String?,
+    val summary: String?,
+    val submittedAt: String,
+    val score: Double?,
+)
+
+data class QuestionItem(
+    val topic: String,
+    val question: String,
+    val active: Boolean,
+    val answer: String,
+)
+
+data class WhitelistEntry(
+    val nim: String,
+    val name: String,
+    val gender: Gender,
+    val registered: Boolean,
+    val isPj: Boolean = false,
+    val classCode: String = "TI 1A",
+    val groupName: String? = null,
+)

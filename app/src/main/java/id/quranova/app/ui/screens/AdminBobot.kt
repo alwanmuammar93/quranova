@@ -1,0 +1,204 @@
+package id.quranova.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.quranova.app.data.Weights
+import id.quranova.app.ui.components.DividerLine
+import id.quranova.app.ui.components.PageHead
+import id.quranova.app.ui.components.PrimaryButton
+import id.quranova.app.ui.components.QCard
+import id.quranova.app.ui.components.QConfirmDialog
+import id.quranova.app.ui.components.SectionHead
+import id.quranova.app.ui.components.StatusPill
+import id.quranova.app.ui.components.Tone
+import id.quranova.app.ui.theme.GeistMono
+import id.quranova.app.ui.theme.Q
+
+@Composable
+fun AdminBobotScreen() {
+    val base = Weights()
+    var attendance by remember { mutableStateOf(base.attendance) }
+    var assignment by remember { mutableStateOf(base.assignment) }
+    var quiz by remember { mutableStateOf(base.quiz) }
+    var memorization by remember { mutableStateOf(base.memorization) }
+    var mentor by remember { mutableStateOf(base.mentor) }
+    var minSurah by remember { mutableStateOf(20) }
+    var siakad by remember { mutableStateOf(20) }
+    var confirm by remember { mutableStateOf(false) }
+    var savedVersion by remember { mutableStateOf(1) }
+
+    val total = attendance + assignment + quiz + memorization + mentor
+    val changed = total != 100
+
+    PageHead("Bobot penilaian", "Konfigurasi v$savedVersion · berlaku 2026/2027 Ganjil")
+    Text(
+        if (changed) "Total bobot $total%. Sesuaikan sampai tepat 100% sebelum menyimpan."
+        else "Total bobot 100%. Perubahan membuat versi baru tanpa mengubah nilai yang sudah disahkan.",
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        color = if (changed) Q.negative else Q.text,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+
+    Spacer(Modifier.height(16.dp))
+    QCard {
+        WeightStepper("Kehadiran", attendance) { attendance = it }
+        DividerLine()
+        WeightStepper("Tugas rangkuman", assignment) { assignment = it }
+        DividerLine()
+        WeightStepper("Kuis latihan", quiz) { quiz = it }
+        DividerLine()
+        WeightStepper("Capaian hafalan", memorization) { memorization = it }
+        DividerLine()
+        WeightStepper("Progres mentoring", mentor) { mentor = it }
+        Spacer(Modifier.height(12.dp))
+        DividerLine()
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Total", fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+            Text(
+                "$total%",
+                fontFamily = GeistMono,
+                fontSize = 20.sp,
+                color = if (changed) Q.negative else Q.text,
+            )
+            Spacer(Modifier.width(10.dp))
+            StatusPill(if (changed) "Belum pas" else "Pas 100%", if (changed) Tone.NEGATIVE else Tone.POSITIVE)
+        }
+    }
+
+    SectionHead("Syarat & kontribusi")
+    QCard {
+        CountStepper("Surah minimum untuk nilai A", minSurah, 0, 25) { minSurah = it }
+        Spacer(Modifier.height(6.dp))
+        DividerLine()
+        Spacer(Modifier.height(6.dp))
+        CountStepper("Kontribusi mentoring ke SIAKAD", siakad, 0, 100, suffix = "%") { siakad = it }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Syarat A: $minSurah dari 25 surah wajib lulus dan nilai mentoring di atas C (≥60). Kontribusi $siakad% dihitung dari nilai akhir yang disahkan Dosen.",
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            color = Q.muted,
+        )
+    }
+
+    SectionHead("Dampak perubahan")
+    QCard {
+        ImpactRow("Versi berlaku", "v$savedVersion")
+        ImpactRow("Versi baru", "v${savedVersion + 1}")
+        ImpactRow("Nilai disahkan", "tetap memakai v$savedVersion")
+        ImpactRow("Rekap mahasiswa", "dihitung ulang otomatis")
+    }
+
+    Spacer(Modifier.height(18.dp))
+    PrimaryButton(
+        if (savedVersion > 1) "Simpan sebagai v${savedVersion + 1}" else "Simpan sebagai v2",
+        onClick = { confirm = true },
+        enabled = !changed,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Admin hanya dapat mengubah bobot. Pengesahan nilai tetap milik Dosen Pengampu.",
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        color = Q.faint,
+    )
+
+    if (confirm) {
+        QConfirmDialog(
+            title = "Simpan bobot v${savedVersion + 1}?",
+            body = "Bobot baru berlaku untuk perhitungan berikutnya. Nilai yang sudah disahkan tetap memakai v$savedVersion.",
+            confirm = "Simpan versi",
+            onConfirm = {
+                savedVersion += 1
+                confirm = false
+            },
+            onDismiss = { confirm = false },
+        )
+    }
+}
+
+@Composable
+private fun WeightStepper(label: String, value: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+        StepperButton("−", enabled = value > 0) { onChange(value - 5) }
+        Text(
+            "$value%",
+            fontFamily = GeistMono,
+            fontSize = 15.sp,
+            color = Q.text,
+            modifier = Modifier.width(52.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        StepperButton("+", enabled = value < 100) { onChange(value + 5) }
+    }
+}
+
+@Composable
+private fun CountStepper(
+    label: String,
+    value: Int,
+    min: Int,
+    max: Int,
+    suffix: String = "",
+    onChange: (Int) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 13.sp, color = Q.text, modifier = Modifier.weight(1f))
+        StepperButton("−", enabled = value > min) { onChange(value - 1) }
+        Text(
+            "$value$suffix",
+            fontFamily = GeistMono,
+            fontSize = 14.sp,
+            color = Q.text,
+            modifier = Modifier.width(52.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        StepperButton("+", enabled = value < max) { onChange(value + 1) }
+    }
+}
+
+@Composable
+private fun StepperButton(sign: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .background(if (enabled) Q.surface else Q.raised, RoundedCornerShape(6.dp))
+            .border(1.dp, if (enabled) Q.control else Q.raised, RoundedCornerShape(6.dp))
+            .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(sign, fontSize = 16.sp, color = if (enabled) Q.text else Q.faint)
+    }
+}
+
+@Composable
+private fun ImpactRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 12.sp, color = Q.text)
+    }
+}
