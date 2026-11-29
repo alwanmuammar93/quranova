@@ -1,5 +1,6 @@
 package id.quranova.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,14 +28,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,10 +44,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.quranova.app.data.Gender
+import id.quranova.app.data.Live
 import id.quranova.app.data.Progress
 import id.quranova.app.data.QuestionItem
 import id.quranova.app.data.Quiz
+import id.quranova.app.data.RepoWrite
 import id.quranova.app.data.Sample
+import id.quranova.app.data.Sync
 import id.quranova.app.data.Weights
 import id.quranova.app.data.letterFor
 import id.quranova.app.ui.components.DistributionBars
@@ -68,6 +73,7 @@ import id.quranova.app.ui.components.fmtScore
 import id.quranova.app.ui.theme.Geist
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import kotlinx.coroutines.launch
 
 @Composable
 fun DosenOverviewScreen(
@@ -198,12 +204,15 @@ private fun MentorActivity(name: String, activity: String, group: String, tone: 
 
 @Composable
 fun DosenNilaiScreen(classShort: String) {
-    val w = Weights()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val w = Sample.weights ?: Weights()
     var tab by remember { mutableStateOf("Semua") }
     var query by remember { mutableStateOf("") }
     var openStudent by remember { mutableStateOf<Progress?>(null) }
     var confirmAll by remember { mutableStateOf(false) }
-    val approved = remember { mutableStateMapOf<String, Boolean>() }
+    var busy by remember { mutableStateOf(false) }
+    val approved = Sample.approvedGrades
     val notes = remember { mutableStateMapOf<String, String>() }
 
     val list = Sample.progress.filter {
@@ -221,9 +230,9 @@ fun DosenNilaiScreen(classShort: String) {
 
     val all = Sample.progress
     val avg = if (all.isEmpty()) 0.0 else all.map { it.recommended(w) }.average()
-    val approvedCount = approved.values.count { it }
+    val approvedCount = all.count { it.student.id.toLongOrNull() in approved }
 
-    PageHead("Rekap nilai", "$classShort · ${all.size} mahasiswa · bobot v1")
+    PageHead("Rekap nilai", "$classShort · ${all.size} mahasiswa · bobot v${Sample.weightVersion}")
     Text(
         "${all.count { it.recommended(w) < 60 }} mahasiswa di bawah 60. $approvedCount dari ${all.size} nilai sudah disahkan. " +
             "Kontribusi 20% ke Agama dihitung dari nilai akhir.",
@@ -304,7 +313,7 @@ fun DosenNilaiScreen(classShort: String) {
                     Spacer(Modifier.width(6.dp))
                     Text(letter, fontSize = 12.sp, color = if (score < 60) Q.negative else Q.text, modifier = Modifier.width(22.dp))
                     Spacer(Modifier.width(4.dp))
-                    StatusPill(if (approved[p.student.id] == true) "Sah" else "Draf", if (approved[p.student.id] == true) Tone.POSITIVE else Tone.NEUTRAL)
+                    StatusPill(if (p.student.id.toLongOrNull() in approved) "Sah" else "Draf", if (p.student.id.toLongOrNull() in approved) Tone.POSITIVE else Tone.NEUTRAL)
                 }
             }
             if (list.isEmpty()) {
@@ -333,25 +342,93 @@ fun DosenNilaiScreen(classShort: String) {
         DosenGradeSheet(
             p = p,
             w = w,
-            isApproved = approved[p.student.id] == true,
+            isApproved = p.student.id.toLongOrNull() in approved,
             notes = notes,
             onClose = { openStudent = null },
             onApprove = {
-                approved[p.student.id] = true
-                openStudent = null
+                val profile = Live.profile
+                val uid = p.student.id.toLongOrNull()
+                val gid = Live.groups.firstOrNull { it.name == p.student.group }?.id?.toLongOrNull()
+                if (profile == null || uid == null || gid == null) {
+                    Toast.makeText(context, "Tidak bisa mengesahkan nilai saat ini", Toast.LENGTH_LONG).show()
+                } else if (!busy) {
+                    busy = true
+                    val score = p.recommended(w)
+                    val letter = letterFor(score, p.surahPassed, p.mentorScore)
+                    val preKey = "${p.student.id}:pre"
+                    val postKey = "${p.student.id}:post"
+                    scope.launch {
+                        RepoWrite.dosenApproveGrades(
+                            listOf(
+                                RepoWrite.GradeRow(
+                                    studentId = uid,
+                                    groupId = gid,
+                                    score = score,
+                                    letter = letter,
+                                    weightVersion = Sample.weightVersion,
+                                    preNotes = notes[preKey],
+                                    postNotes = notes[postKey],
+                                ),
+                            ),
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            openStudent = null
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal mengesahkan nilai", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }
     if (confirmAll) {
         QConfirmDialog(
             title = "Sahkan seluruh nilai?",
-            body = "Nilai akhir ${all.size} mahasiswa akan ditetapkan dengan bobot v1. Tindakan ini tercatat atas nama Dosen Pengampu.",
+            body = "Nilai akhir ${all.size} mahasiswa akan ditetapkan dengan bobot v${Sample.weightVersion}. Tindakan ini tercatat atas nama Dosen Pengampu.",
             confirm = "Sahkan semua",
             onConfirm = {
-                all.forEach { approved[it.student.id] = true }
-                confirmAll = false
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Tidak bisa mengesahkan nilai saat ini", Toast.LENGTH_LONG).show()
+                    confirmAll = false
+                } else if (!busy) {
+                    busy = true
+                    val rows = all.mapNotNull { p ->
+                        val uid = p.student.id.toLongOrNull() ?: return@mapNotNull null
+                        val gid = Live.groups.firstOrNull { it.name == p.student.group }?.id?.toLongOrNull()
+                            ?: return@mapNotNull null
+                        val score = p.recommended(w)
+                        RepoWrite.GradeRow(
+                            studentId = uid,
+                            groupId = gid,
+                            score = score,
+                            letter = letterFor(score, p.surahPassed, p.mentorScore),
+                            weightVersion = Sample.weightVersion,
+                            preNotes = notes["${p.student.id}:pre"],
+                            postNotes = notes["${p.student.id}:post"],
+                        )
+                    }
+                    if (rows.isEmpty()) {
+                        Toast.makeText(context, "Tidak ada mahasiswa untuk disahkan", Toast.LENGTH_LONG).show()
+                        busy = false
+                        confirmAll = false
+                    } else {
+                        scope.launch {
+                            RepoWrite.dosenApproveGrades(rows)
+                                .onSuccess {
+                                    Sync.refresh(profile)
+                                    confirmAll = false
+                                }
+                                .onFailure {
+                                    Toast.makeText(context, it.message ?: "Gagal mengesahkan nilai", Toast.LENGTH_LONG).show()
+                                }
+                            busy = false
+                        }
+                    }
+                }
             },
-            onDismiss = { confirmAll = false },
+            onDismiss = { if (!busy) confirmAll = false },
         )
     }
 }
@@ -502,11 +579,14 @@ private fun DetailRow(label: String, value: String) {
 
 @Composable
 fun DosenBankSoalScreen(classShort: String) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tab by remember { mutableStateOf("Semua") }
-    val questions = remember { mutableStateListOf<QuestionItem>().apply { addAll(Sample.questionBank) } }
-    val quizzes = remember { mutableStateListOf<Quiz>().apply { addAll(Sample.quizzes) } }
+    val questions = Sample.questionBank
+    val quizzes = Sample.quizzes
     var addQuestion by remember { mutableStateOf(false) }
     var createQuiz by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
     val topics = listOf("Semua") + questions.map { it.topic }.distinct()
     val filtered = questions.filter { tab == "Semua" || it.topic == tab }
@@ -593,21 +673,61 @@ fun DosenBankSoalScreen(classShort: String) {
 
     if (addQuestion) {
         AddQuestionDialog(
-            onClose = { addQuestion = false },
-            onSave = {
-                questions.add(0, it)
-                tab = "Semua"
-                addQuestion = false
+            onClose = { if (!busy) addQuestion = false },
+            onSave = { item ->
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Masuk sebagai Dosen untuk menambah soal", Toast.LENGTH_LONG).show()
+                } else if (!busy) {
+                    busy = true
+                    scope.launch {
+                        RepoWrite.createQuestion(
+                            createdBy = profile.id,
+                            topic = item.topic,
+                            question = item.question,
+                            answer = item.answer,
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            tab = "Semua"
+                            addQuestion = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menyimpan soal", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }
     if (createQuiz) {
         CreateQuizDialog(
             activeCount = active,
-            onClose = { createQuiz = false },
-            onSave = {
-                quizzes.add(it)
-                createQuiz = false
+            onClose = { if (!busy) createQuiz = false },
+            onSave = { quiz ->
+                val profile = Live.profile
+                val gid = Live.myGroupId
+                if (profile == null || gid == null) {
+                    Toast.makeText(context, "Masuk sebagai Dosen untuk membuat kuis", Toast.LENGTH_LONG).show()
+                } else if (!busy) {
+                    busy = true
+                    val now = java.time.OffsetDateTime.now()
+                    scope.launch {
+                        RepoWrite.createQuiz(
+                            groupId = gid,
+                            createdBy = profile.id,
+                            title = quiz.title,
+                            durationMin = quiz.durationMin,
+                            startIso = now.toString(),
+                            endIso = now.plusDays(7).toString(),
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            createQuiz = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal membuat kuis", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }

@@ -18,11 +18,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import id.quranova.app.data.Live
+import id.quranova.app.data.RepoWrite
+import id.quranova.app.data.Sample
+import id.quranova.app.data.Sync
 import id.quranova.app.data.Weights
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.PageHead
@@ -34,19 +41,23 @@ import id.quranova.app.ui.components.StatusPill
 import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import kotlinx.coroutines.launch
 
 @Composable
 fun AdminBobotScreen() {
-    val base = Weights()
-    var attendance by remember { mutableStateOf(base.attendance) }
-    var assignment by remember { mutableStateOf(base.assignment) }
-    var quiz by remember { mutableStateOf(base.quiz) }
-    var memorization by remember { mutableStateOf(base.memorization) }
-    var mentor by remember { mutableStateOf(base.mentor) }
-    var minSurah by remember { mutableStateOf(20) }
-    var siakad by remember { mutableStateOf(20) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val base = Sample.weights ?: Weights()
+    var attendance by remember(base) { mutableStateOf(base.attendance) }
+    var assignment by remember(base) { mutableStateOf(base.assignment) }
+    var quiz by remember(base) { mutableStateOf(base.quiz) }
+    var memorization by remember(base) { mutableStateOf(base.memorization) }
+    var mentor by remember(base) { mutableStateOf(base.mentor) }
+    var minSurah by remember { mutableStateOf(Sample.weightMinSurah) }
+    var siakad by remember { mutableStateOf(Sample.weightSiakad) }
     var confirm by remember { mutableStateOf(false) }
-    var savedVersion by remember { mutableStateOf(1) }
+    var busy by remember { mutableStateOf(false) }
+    val savedVersion = Sample.weightVersion
 
     val total = attendance + assignment + quiz + memorization + mentor
     val changed = total != 100
@@ -132,10 +143,32 @@ fun AdminBobotScreen() {
             body = "Bobot baru berlaku untuk perhitungan berikutnya. Nilai yang sudah disahkan tetap memakai v$savedVersion.",
             confirm = "Simpan versi",
             onConfirm = {
-                savedVersion += 1
-                confirm = false
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Masuk sebagai Admin untuk menyimpan bobot", Toast.LENGTH_LONG).show()
+                    confirm = false
+                } else if (!busy) {
+                    busy = true
+                    scope.launch {
+                        RepoWrite.adminSaveWeights(
+                            attendance = attendance,
+                            assignment = assignment,
+                            quiz = quiz,
+                            memorization = memorization,
+                            mentor = mentor,
+                            minSurah = minSurah,
+                            siakad = siakad,
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            confirm = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menyimpan bobot", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
-            onDismiss = { confirm = false },
+            onDismiss = { if (!busy) confirm = false },
         )
     }
 }

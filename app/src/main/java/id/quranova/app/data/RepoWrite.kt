@@ -1,9 +1,14 @@
 package id.quranova.app.data
 
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.Instant
 
 @Serializable
@@ -83,6 +88,40 @@ private data class AvailabilityInsert(
     @SerialName("day_of_week") val day: Int,
     @SerialName("start_time") val start: String,
     @SerialName("end_time") val end: String,
+)
+
+@Serializable
+private data class AssignmentInsert(
+    @SerialName("class_group_id") val groupId: Long,
+    @SerialName("mentor_id") val mentorId: Long,
+    val title: String,
+    val instructions: String,
+    @SerialName("submission_type") val submissionType: String = "BOTH",
+    @SerialName("due_date") val dueDate: String,
+)
+
+@Serializable
+private data class QuestionInsert(
+    @SerialName("created_by_user_id") val createdBy: Long,
+    @SerialName("topic_category") val topic: String,
+    @SerialName("question_text") val question: String,
+    @SerialName("option_a") val optionA: String,
+    @SerialName("option_b") val optionB: String,
+    @SerialName("option_c") val optionC: String,
+    @SerialName("option_d") val optionD: String,
+    @SerialName("correct_option") val correct: String,
+    @SerialName("is_active") val active: Boolean = true,
+)
+
+@Serializable
+private data class QuizInsert(
+    @SerialName("class_group_id") val groupId: Long,
+    @SerialName("created_by_user_id") val createdBy: Long,
+    val title: String,
+    @SerialName("duration_minutes") val duration: Int,
+    @SerialName("start_time") val start: String,
+    @SerialName("end_time") val end: String,
+    @SerialName("is_published") val published: Boolean = true,
 )
 
 private fun safeName(fileName: String): String =
@@ -332,5 +371,207 @@ object RepoWrite {
 
     suspend fun removeAvailability(id: Long): Result<Unit> = runCatching {
         db().from("class_availability").delete { filter { eq("id", id) } }
+    }
+
+    // --- Aksi Admin (lewat RPC security definer, RBAC dicek di server) ---
+
+    suspend fun adminCreateAccount(
+        email: String,
+        password: String,
+        fullName: String,
+        role: String,
+        nimNip: String?,
+        phone: String?,
+        gender: String?,
+    ): Result<Long> = runCatching {
+        db().postgrest.rpc(
+            "admin_create_account",
+            buildJsonObject {
+                put("p_email", email.trim())
+                put("p_password", password)
+                put("p_full_name", fullName.trim())
+                put("p_role", role)
+                put("p_nim_nip", nimNip)
+                put("p_phone", phone)
+                put("p_gender", gender)
+            },
+        ).decodeAs<Long>()
+    }
+
+    suspend fun adminCreateClass(
+        code: String,
+        name: String,
+        department: String,
+        year: String,
+        dosenId: Long,
+        combined: Boolean,
+    ): Result<Long> = runCatching {
+        db().postgrest.rpc(
+            "admin_create_class",
+            buildJsonObject {
+                put("p_code", code.trim())
+                put("p_name", name.trim())
+                put("p_department", department.trim())
+                put("p_year", year)
+                put("p_dosen_id", dosenId)
+                put("p_combined", combined)
+            },
+        ).decodeAs<Long>()
+    }
+
+    suspend fun adminSaveWeights(
+        attendance: Int,
+        assignment: Int,
+        quiz: Int,
+        memorization: Int,
+        mentor: Int,
+        minSurah: Int,
+        siakad: Int,
+    ): Result<Int> = runCatching {
+        db().postgrest.rpc(
+            "admin_save_weights",
+            buildJsonObject {
+                put("p_attendance", attendance)
+                put("p_assignment", assignment)
+                put("p_quiz", quiz)
+                put("p_memorization", memorization)
+                put("p_mentor", mentor)
+                put("p_min_surah", minSurah)
+                put("p_siakad", siakad)
+            },
+        ).decodeAs<Int>()
+    }
+
+    suspend fun adminAddWhitelist(
+        nim: String,
+        name: String,
+        classCode: String,
+        gender: String,
+        groupName: String?,
+    ): Result<Unit> = runCatching {
+        db().postgrest.rpc(
+            "admin_add_whitelist",
+            buildJsonObject {
+                put("p_nim", nim.trim())
+                put("p_name", name.trim())
+                put("p_class_code", classCode)
+                put("p_gender", gender)
+                put("p_group_name", groupName)
+            },
+        )
+        Unit
+    }
+
+    // --- Aksi Dosen ---
+
+    suspend fun dosenVerifyWhitelist(nim: String): Result<Unit> = runCatching {
+        db().postgrest.rpc(
+            "dosen_verify_whitelist",
+            buildJsonObject { put("p_nim", nim) },
+        )
+        Unit
+    }
+
+    suspend fun dosenSetPj(groupId: Long, userId: Long): Result<Unit> = runCatching {
+        db().postgrest.rpc(
+            "dosen_set_pj",
+            buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_user_id", userId)
+            },
+        )
+        Unit
+    }
+
+    data class GradeRow(
+        val studentId: Long,
+        val groupId: Long,
+        val score: Double,
+        val letter: String,
+        val weightVersion: Int,
+        val preNotes: String?,
+        val postNotes: String?,
+    )
+
+    suspend fun dosenApproveGrades(rows: List<GradeRow>): Result<Int> = runCatching {
+        val payload = buildJsonArray {
+            rows.forEach { r ->
+                add(
+                    buildJsonObject {
+                        put("student_id", r.studentId)
+                        put("group_id", r.groupId)
+                        put("score", r.score)
+                        put("letter", r.letter)
+                        put("weight_version", r.weightVersion)
+                        put("pre_notes", r.preNotes)
+                        put("post_notes", r.postNotes)
+                    },
+                )
+            }
+        }
+        db().postgrest.rpc(
+            "dosen_approve_grades",
+            buildJsonObject { put("p_rows", payload) },
+        ).decodeAs<Int>()
+    }
+
+    // --- Aksi Pementor / Dosen: tugas, soal, kuis ---
+
+    suspend fun createAssignment(
+        groupId: Long,
+        mentorId: Long,
+        title: String,
+        instructions: String,
+        dueIso: String,
+    ): Result<Unit> = runCatching {
+        db().from("assignments").insert(
+            AssignmentInsert(
+                groupId = groupId,
+                mentorId = mentorId,
+                title = title.trim(),
+                instructions = instructions.trim(),
+                dueDate = dueIso,
+            ),
+        )
+    }
+
+    suspend fun createQuestion(
+        createdBy: Long,
+        topic: String,
+        question: String,
+        answer: String,
+    ): Result<Unit> = runCatching {
+        db().from("question_bank").insert(
+            QuestionInsert(
+                createdBy = createdBy,
+                topic = topic,
+                question = question.trim(),
+                optionA = "Opsi A",
+                optionB = "Opsi B",
+                optionC = "Opsi C",
+                optionD = "Opsi D",
+                correct = answer,
+            ),
+        )
+    }
+
+    suspend fun createQuiz(
+        groupId: Long,
+        createdBy: Long,
+        title: String,
+        durationMin: Int,
+        startIso: String,
+        endIso: String,
+    ): Result<Unit> = runCatching {
+        db().from("quizzes").insert(
+            QuizInsert(
+                groupId = groupId,
+                createdBy = createdBy,
+                title = title.trim(),
+                duration = durationMin,
+                start = startIso,
+                end = endIso,
+            ),
+        )
     }
 }

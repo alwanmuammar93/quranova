@@ -69,6 +69,18 @@ object Sync {
         val wl = Repo.whitelist()
         val byId = users.associateBy { it.id }
 
+        Live.accounts = users.filter { it.isActive }.map { u ->
+            User(
+                id = u.id.toString(),
+                nimNip = u.nimNip ?: "",
+                name = u.fullName,
+                role = Role.entries.firstOrNull { it.name == u.role } ?: Role.MAHASISWA,
+                gender = Gender.entries.firstOrNull { it.name == u.gender },
+                meta = u.role,
+                phone = u.phone ?: "",
+            )
+        }
+
         val myGroupIds = when (profile.role) {
             Role.ADMIN -> groups.map { it.id }
             Role.DOSEN -> groups.filter { g -> classes.any { it.id == g.classId && it.dosenId == profile.id } }
@@ -108,6 +120,7 @@ object Sync {
                     pj = g.pjId?.let { byId[it]?.fullName } ?: "-",
                     members = wl.count { it.groupId == g.id && it.isRegistered },
                     combined = g.combined,
+                    classCode = classes.firstOrNull { it.id == g.classId }?.code ?: "",
                 )
             }
             Live.mentorGroups = Live.groups
@@ -169,12 +182,32 @@ object Sync {
                 isPj = w.isPj,
                 classCode = classes.firstOrNull { it.id == w.classId }?.let { shortClass(it.code) } ?: "",
                 groupName = groups.firstOrNull { it.id == w.groupId }?.name,
+                verified = w.isVerified,
+                userId = w.registeredUserId,
             )
         }
 
         Repo.surahs().takeIf { it.isNotEmpty() }?.let { rows ->
             Live.surahs = rows.map { Surah(it.number, it.latin, it.arabic, it.ayah, it.id) }
         }
+
+        runCatching { Repo.currentWeights() }.getOrNull()?.let { w ->
+            Live.weights = Weights(
+                attendance = w.attendance,
+                assignment = w.assignment,
+                quiz = w.quiz,
+                memorization = w.memorization,
+                mentor = w.mentor,
+            )
+            Live.weightVersion = w.version
+            Live.weightMinSurah = w.minSurah
+            Live.weightSiakad = w.siakad
+        }
+
+        Live.approvedGrades = runCatching { Repo.finalGrades() }.getOrDefault(emptyList())
+            .filter { it.status == "APPROVED" }
+            .map { it.studentId }
+            .toSet()
 
         val materials = Repo.materials(myGroupIds)
         if (materials.isNotEmpty()) {
@@ -337,6 +370,20 @@ object Sync {
         Repo.questions().takeIf { it.isNotEmpty() }?.let { rows ->
             Live.questionBank = rows.map { QuestionItem(it.topic, it.question, it.active, it.correct) }
         }
+
+        runCatching { Repo.quizzes(myGroupIds) }.getOrDefault(emptyList())
+            .takeIf { it.isNotEmpty() }?.let { rows ->
+                Live.quizzes = rows.map { q ->
+                    Quiz(
+                        id = q.id.toString(),
+                        title = q.title,
+                        questions = emptyList(),
+                        durationMin = q.duration,
+                        window = "${fmtDate(q.start)} – ${fmtDate(q.end)}",
+                        done = false,
+                    )
+                }
+            }
 
         Live.progress = buildProgress(Live.students, sessions, records, assignments, subs, mems)
         Live.synced = true

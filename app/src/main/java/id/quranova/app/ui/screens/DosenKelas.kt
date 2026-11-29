@@ -16,19 +16,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import android.widget.Toast
 import id.quranova.app.data.Group
+import id.quranova.app.data.Live
+import id.quranova.app.data.RepoWrite
 import id.quranova.app.data.Sample
+import id.quranova.app.data.Sync
 import id.quranova.app.data.User
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.FilterChips
@@ -42,16 +47,18 @@ import id.quranova.app.ui.components.StatusPill
 import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import kotlinx.coroutines.launch
 
 @Composable
 fun DosenKelasScreen(classShort: String) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tab by remember { mutableStateOf("Kelompok") }
     val pjByGroup = remember { mutableStateMapOf<String, String>().apply { Sample.groups.forEach { put(it.id, it.pj) } } }
     var pjPickerGroup by remember { mutableStateOf<Group?>(null) }
-    val verified = remember { mutableStateListOf<String>() }
+    var busy by remember { mutableStateOf(false) }
 
-    val pending = Sample.whitelist.filter { !it.registered }
-    val doneCount = verified.size
+    val pending = Sample.whitelist.filter { !it.verified }
 
     PageHead("Kelas & PJ", "$classShort · ${Sample.groups.size} kelompok · verifikasi NIM")
     Text(
@@ -111,11 +118,13 @@ fun DosenKelasScreen(classShort: String) {
             color = Q.faint,
         )
     } else {
+        val doneCount = Sample.whitelist.count { it.verified }
+        val verifiedCount = Sample.whitelist.count { it.verified }
         QCard(padding = 0) {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Terdaftar", "${Sample.whitelist.count { it.registered }}", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
-                MiniStat("Menunggu", "${pending.size - doneCount}", Modifier.weight(1f))
+                MiniStat("Menunggu", "${Sample.whitelist.size - verifiedCount}", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
                 MiniStat("Diverifikasi", "$doneCount", Modifier.weight(1f))
             }
@@ -128,7 +137,7 @@ fun DosenKelasScreen(classShort: String) {
                 Column {
                     pending.forEachIndexed { index, entry ->
                         if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-                        val isDone = entry.nim in verified
+                        val isDone = entry.verified
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +162,22 @@ fun DosenKelasScreen(classShort: String) {
                                     color = Q.ink,
                                     modifier = Modifier
                                         .padding(vertical = 8.dp, horizontal = 4.dp)
-                                        .clickable { verified.add(entry.nim) },
+                                        .clickable {
+                                            val profile = Live.profile
+                                            if (profile == null) {
+                                                Toast.makeText(context, "Masuk sebagai Dosen untuk memverifikasi", Toast.LENGTH_LONG).show()
+                                            } else if (!busy) {
+                                                busy = true
+                                                scope.launch {
+                                                    RepoWrite.dosenVerifyWhitelist(entry.nim)
+                                                        .onSuccess { Sync.refresh(profile) }
+                                                        .onFailure {
+                                                            Toast.makeText(context, it.message ?: "Gagal memverifikasi", Toast.LENGTH_LONG).show()
+                                                        }
+                                                    busy = false
+                                                }
+                                            }
+                                        },
                                 )
                             }
                         }
@@ -171,16 +195,20 @@ fun DosenKelasScreen(classShort: String) {
     }
 
     pjPickerGroup?.let { group ->
-        val options = Sample.students.filter { it.gender == group.gender }.map { it.name }
+        val groupId = group.id.toLongOrNull()
+        val options = Sample.students.filter { it.gender == group.gender && it.registered }
         AlertDialog(
-            onDismissRequest = { pjPickerGroup = null },
+            onDismissRequest = { if (!busy) pjPickerGroup = null },
             containerColor = Q.surface,
             shape = RoundedCornerShape(12.dp),
             title = { Text("Pilih PJ ${group.name}", fontSize = 16.sp, color = Q.text) },
             text = {
                 Column {
-                    options.forEach { name ->
-                        val active = (pjByGroup[group.id] ?: group.pj) == name
+                    if (options.isEmpty()) {
+                        Text("Belum ada mahasiswa terdaftar di kelompok ini.", fontSize = 13.sp, color = Q.muted)
+                    }
+                    options.forEach { student ->
+                        val active = (pjByGroup[group.id] ?: group.pj) == student.name
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -188,12 +216,29 @@ fun DosenKelasScreen(classShort: String) {
                                 .background(if (active) Q.raised else Q.surface, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 12.dp, vertical = 11.dp)
                                 .clickable {
-                                    pjByGroup[group.id] = name
-                                    pjPickerGroup = null
+                                    val profile = Live.profile
+                                    val uid = student.id.toLongOrNull()
+                                    if (profile == null || groupId == null || uid == null) {
+                                        Toast.makeText(context, "Tidak bisa menunjuk PJ saat ini", Toast.LENGTH_LONG).show()
+                                    } else if (!busy) {
+                                        busy = true
+                                        scope.launch {
+                                            RepoWrite.dosenSetPj(groupId, uid)
+                                                .onSuccess {
+                                                    pjByGroup[group.id] = student.name
+                                                    Sync.refresh(profile)
+                                                    pjPickerGroup = null
+                                                }
+                                                .onFailure {
+                                                    Toast.makeText(context, it.message ?: "Gagal menunjuk PJ", Toast.LENGTH_LONG).show()
+                                                }
+                                            busy = false
+                                        }
+                                    }
                                 },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(name, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+                            Text(student.name, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
                             if (active) StatusPill("PJ", Tone.DATA)
                         }
                     }

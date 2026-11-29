@@ -1,0 +1,284 @@
+{
+  "summary": {
+    "passed": 46,
+    "total": 46,
+    "results": [
+      {
+        "phase": "1",
+        "test": "Login 26 akun simulasi",
+        "pass": true,
+        "detail": "26 akun aktif"
+      },
+      {
+        "phase": "1",
+        "test": "8 kelas A-3A..B-3D",
+        "pass": true,
+        "detail": "A-3A, A-3B, A-3C, A-3D, B-3A, B-3B, B-3C, B-3D"
+      },
+      {
+        "phase": "1",
+        "test": "Jurusan A tepat 1 dosen",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "Jurusan B tepat 1 dosen",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "16 kelompok (2 per kelas)",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "PJ & Pementor tiap kelompok sesuai gender",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "Whitelist 19 NIM",
+        "pass": true,
+        "detail": "19 baris"
+      },
+      {
+        "phase": "1",
+        "test": "Semua whitelist tertaut akun & kelompok",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "NIM 99999999 tidak ada di whitelist",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "1",
+        "test": "Slot Pementor ≤ 3/pekan",
+        "pass": true,
+        "detail": "12 slot, maks/pekan=2"
+      },
+      {
+        "phase": "1",
+        "test": "Katalog 25 surah wajib",
+        "pass": true,
+        "detail": "25 surah"
+      },
+      {
+        "phase": "2",
+        "test": "Dosen A hanya melihat whitelist Jurusan A",
+        "pass": true,
+        "detail": "11 baris"
+      },
+      {
+        "phase": "2",
+        "test": "Dosen B hanya melihat whitelist Jurusan B",
+        "pass": true,
+        "detail": "8 baris"
+      },
+      {
+        "phase": "2",
+        "test": "Whitelist A dan B tidak tumpang tindih",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "2",
+        "test": "Dosen A diblokir membaca kelompok Jurusan B",
+        "pass": true,
+        "detail": "0 baris"
+      },
+      {
+        "phase": "2",
+        "test": "NIM 99999999 ditolak (whitelist guard)",
+        "pass": true,
+        "detail": "403 {\"detail\":\"NIM 99999999 tidak terdaftar pada whitelist dosen.\"}"
+      },
+      {
+        "phase": "2",
+        "test": "Mahasiswa tidak bisa menaikkan role sendiri",
+        "pass": true,
+        "detail": "role=MAHASISWA"
+      },
+      {
+        "phase": "2",
+        "test": "Mahasiswa sah tertaut ke whitelist & kelompok",
+        "pass": true,
+        "detail": "NIM 47124079 -> group 7"
+      },
+      {
+        "phase": "2",
+        "test": "Admin melihat seluruh 19 whitelist",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "3",
+        "test": "PJ Ikhwan berhasil memesan slot",
+        "pass": true,
+        "detail": "200 slot=BOOKED"
+      },
+      {
+        "phase": "3",
+        "test": "PJ Akhwat berhasil memesan slot",
+        "pass": true,
+        "detail": "200"
+      },
+      {
+        "phase": "3",
+        "test": "Slot beda gender ditolak",
+        "pass": true,
+        "detail": "400 {\"detail\":\"Slot ini untuk kelompok AKHWAT dan tidak sesuai kelompokmu.\"}"
+      },
+      {
+        "phase": "3",
+        "test": "Race condition: hanya 1 PJ menang per slot",
+        "pass": true,
+        "detail": "status={'b': 400, 'c': 200}"
+      },
+      {
+        "phase": "3",
+        "test": "Pembatalan melepas slot (AVAILABLE)",
+        "pass": true,
+        "detail": "slot=AVAILABLE"
+      },
+      {
+        "phase": "3",
+        "test": "Pementor ditolak saat pekan penuh (3 slot)",
+        "pass": true,
+        "detail": "400 {\"detail\":\"Maksimal tiga slot jadwal per Pementor setiap pekan.\"}"
+      },
+      {
+        "phase": "4",
+        "test": "Pementor unggah materi & buat tugas",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "4",
+        "test": "Pementor catat presensi (HADIR)",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "4",
+        "test": "Tugas dikumpulkan lalu dinilai Pementor",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "4",
+        "test": "Mahasiswa setor surah Al-Ikhlas (video)",
+        "pass": true,
+        "detail": "status=MENUNGGU_REVIEW"
+      },
+      {
+        "phase": "4",
+        "test": "Setoran kedua ditolak selama menunggu review",
+        "pass": true,
+        "detail": "400"
+      },
+      {
+        "phase": "4",
+        "test": "Setoran tanpa video ditolak",
+        "pass": true,
+        "detail": "400"
+      },
+      {
+        "phase": "4",
+        "test": "Pementor setujui -> LULUS",
+        "pass": true,
+        "detail": "status=LULUS"
+      },
+      {
+        "phase": "4",
+        "test": "Video lama terhapus otomatis saat disetujui",
+        "pass": true,
+        "detail": "deleted=u10/s23.mp4"
+      },
+      {
+        "phase": "4",
+        "test": "Surah berikutnya terbuka untuk setoran",
+        "pass": true,
+        "detail": "200"
+      },
+      {
+        "phase": "4",
+        "test": "Mahasiswa dilarang menyetujui setoran sendiri",
+        "pass": true,
+        "detail": "403"
+      },
+      {
+        "phase": "5",
+        "test": "Pementor hitung ulang nilai kelompoknya",
+        "pass": true,
+        "detail": "6"
+      },
+      {
+        "phase": "5",
+        "test": "Kontribusi SIAKAD = 20% dari nilai mentoring",
+        "pass": true,
+        "detail": "sistem=82.98 siakad=16.6"
+      },
+      {
+        "phase": "5",
+        "test": "List Pementoring Dosen A = 8 baris (4 kelas × 2)",
+        "pass": true,
+        "detail": "8"
+      },
+      {
+        "phase": "5",
+        "test": "List Pementoring Dosen B = 8 baris",
+        "pass": true,
+        "detail": "8"
+      },
+      {
+        "phase": "5",
+        "test": "Rekap A hanya kelas Jurusan A",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "5",
+        "test": "Rekap B hanya kelas Jurusan B",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "phase": "5",
+        "test": "Dosen A diblokir menilai kelompok Jurusan B",
+        "pass": true,
+        "detail": "403"
+      },
+      {
+        "phase": "5",
+        "test": "PJ diblokir menilai kelompok lain",
+        "pass": true,
+        "detail": "403"
+      },
+      {
+        "phase": "5",
+        "test": "PJ diblokir memesan slot kelompok lain",
+        "pass": true,
+        "detail": "403 {\"detail\":\"Hanya PJ kelompok ini yang boleh memesan slot.\"}"
+      },
+      {
+        "phase": "5",
+        "test": "Mahasiswa tidak melihat nilai mahasiswa lain",
+        "pass": true,
+        "detail": "0 baris"
+      },
+      {
+        "phase": "5",
+        "test": "Pementor hanya lihat whitelist kelompoknya",
+        "pass": true,
+        "detail": "6 baris"
+      }
+    ]
+  }
+}
