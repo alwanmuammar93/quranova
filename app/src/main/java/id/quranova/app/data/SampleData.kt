@@ -393,6 +393,15 @@ object Live {
     var questionBank by mutableStateOf(Demo.questionBank)
     var whitelist by mutableStateOf(Demo.whitelist)
     var surahs by mutableStateOf(Demo.surahs)
+    /** Seluruh akun pengelola dari tabel users (diisi [Sync]). */
+    var accounts by mutableStateOf<List<User>>(emptyList())
+    /** Bobot penilaian aktif dari DB; null = pakai default [Weights]. */
+    var weights by mutableStateOf<Weights?>(null)
+    var weightVersion by mutableStateOf(1)
+    var weightMinSurah by mutableStateOf(20)
+    var weightSiakad by mutableStateOf(20)
+    /** studentId -> sudah disahkan (APPROVED) di student_final_grades. */
+    var approvedGrades by mutableStateOf<Set<Long>>(emptySet())
 
     var mentorAkhwat by mutableStateOf(Demo.mentorAkhwat)
     var mentorIkhwan by mutableStateOf(Demo.mentorIkhwan)
@@ -477,6 +486,18 @@ object Sample {
     val questionBank get() = Live.questionBank
     val whitelist get() = Live.whitelist
     val surahs get() = Live.surahs
+    val accounts get() = Live.accounts
+    val weights get() = Live.weights
+    val weightVersion get() = Live.weightVersion
+    val weightMinSurah get() = Live.weightMinSurah
+    val weightSiakad get() = Live.weightSiakad
+    val approvedGrades get() = Live.approvedGrades
+    /** Akun pengelola (bukan mahasiswa); fallback ke demo bila belum tersinkron. */
+    val usersForAdmin: List<User>
+        get() = Live.accounts.filter { it.role != Role.MAHASISWA }
+            .ifEmpty {
+                listOf(Live.dosen, Live.mentorIkhwan, Live.mentorAkhwat, Live.pjIkhwan, Live.pjAkhwat, Live.admin)
+            }
     val slots get() = Live.slots
     val availability get() = Live.availability
     val myGroupId get() = Live.myGroupId

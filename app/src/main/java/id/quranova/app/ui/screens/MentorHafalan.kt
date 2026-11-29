@@ -35,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -507,7 +506,7 @@ fun MentorForumScreen(groupName: String) {
     var gradeSub by remember { mutableStateOf<PendingSubmission?>(null) }
     var gradeBusy by remember { mutableStateOf(false) }
     var openUpload by remember { mutableStateOf(false) }
-    val created = remember { mutableStateListOf<Assignment>() }
+    val created = Sample.assignments
     var createOpen by remember { mutableStateOf(false) }
     val due = created.firstOrNull() ?: Sample.assignments.firstOrNull { !it.submitted }
         ?: Sample.assignments.firstOrNull()
@@ -753,10 +752,37 @@ fun MentorForumScreen(groupName: String) {
         CreateTaskDialog(
             onClose = { createOpen = false },
             onSave = { assignment ->
-                created.add(0, assignment)
-                createOpen = false
+                val profile = Live.profile
+                val groupId = Live.myGroupId
+                if (profile == null || groupId == null) {
+                    Toast.makeText(context, "Masuk sebagai Pementor untuk menerbitkan tugas", Toast.LENGTH_LONG).show()
+                } else {
+                    scope.launch {
+                        RepoWrite.createAssignment(
+                            groupId = groupId,
+                            mentorId = profile.id,
+                            title = assignment.title,
+                            instructions = assignment.instructions,
+                            dueIso = dueIsoFrom(assignment.due),
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            createOpen = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menerbitkan tugas", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
             },
         )
+    }
+}
+
+private fun dueIsoFrom(text: String): String {
+    val trimmed = text.trim()
+    return if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(trimmed)) {
+        "${trimmed}T23:59:00+08:00"
+    } else {
+        java.time.OffsetDateTime.now().plusDays(7).withHour(23).withMinute(59).withSecond(0).toString()
     }
 }
 

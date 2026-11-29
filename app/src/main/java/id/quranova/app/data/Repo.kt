@@ -170,6 +170,7 @@ data class WhitelistDto(
     @SerialName("is_pj_designated") val isPj: Boolean = false,
     @SerialName("is_registered") val isRegistered: Boolean = false,
     @SerialName("registered_user_id") val registeredUserId: Long? = null,
+    @SerialName("is_verified_by_dosen") val isVerified: Boolean = false,
 )
 
 @Serializable
@@ -179,6 +180,39 @@ data class SurahDto(
     @SerialName("surah_name_latin") val latin: String,
     @SerialName("surah_name_arabic") val arabic: String,
     @SerialName("total_ayah") val ayah: Int,
+)
+
+@Serializable
+data class WeightDto(
+    @SerialName("weight_attendance") val attendance: Int = 15,
+    @SerialName("weight_assignment") val assignment: Int = 20,
+    @SerialName("weight_quiz") val quiz: Int = 20,
+    @SerialName("weight_memorization") val memorization: Int = 30,
+    @SerialName("weight_mentor_progress") val mentor: Int = 15,
+    @SerialName("min_surah_for_grade_a") val minSurah: Int = 20,
+    @SerialName("mentoring_siakad_percentage") val siakad: Int = 20,
+    @SerialName("config_version") val version: Int = 1,
+    @SerialName("is_current") val isCurrent: Boolean = true,
+)
+
+@Serializable
+data class QuizDto(
+    val id: Long,
+    @SerialName("class_group_id") val groupId: Long,
+    val title: String,
+    @SerialName("duration_minutes") val duration: Int,
+    @SerialName("start_time") val start: String,
+    @SerialName("end_time") val end: String,
+)
+
+@Serializable
+data class FinalGradeDto(
+    @SerialName("student_id") val studentId: Long,
+    @SerialName("class_group_id") val classGroupId: Long,
+    @SerialName("final_approved_score") val score: Double? = null,
+    @SerialName("final_grade_letter") val letter: String? = null,
+    @SerialName("approval_status") val status: String = "DRAFT",
+    @SerialName("applied_weight_version") val weightVersion: Int = 1,
 )
 
 object Repo {
@@ -260,4 +294,20 @@ object Repo {
 
     suspend fun surahs(): List<SurahDto> =
         db().from("surah_catalog").select().decodeList<SurahDto>()
+
+    suspend fun currentWeights(): WeightDto? =
+        db().from("grade_weights").select {
+            filter { eq("is_current", true) }
+            limit(1)
+        }.decodeSingleOrNull<WeightDto>()
+
+    suspend fun finalGrades(): List<FinalGradeDto> =
+        db().from("student_final_grades").select().decodeList<FinalGradeDto>()
+
+    suspend fun quizzes(groupIds: List<Long>): List<QuizDto> {
+        if (groupIds.isEmpty()) return emptyList()
+        return db().from("quizzes").select {
+            filter { isIn("class_group_id", groupIds) }
+        }.decodeList<QuizDto>()
+    }
 }

@@ -1,5 +1,6 @@
 package id.quranova.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,24 +18,28 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import id.quranova.app.data.ClassInfo
 import id.quranova.app.data.Gender
+import id.quranova.app.data.Live
+import id.quranova.app.data.RepoWrite
 import id.quranova.app.data.Role
 import id.quranova.app.data.Sample
+import id.quranova.app.data.Sync
 import id.quranova.app.data.User
+import kotlinx.coroutines.launch
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.FilterChips
 import id.quranova.app.ui.components.PageHead
@@ -49,17 +54,11 @@ import id.quranova.app.ui.theme.Q
 
 @Composable
 fun AdminAccountsScreen() {
-    val accounts = remember {
-        mutableStateListOf<User>().apply {
-            add(Sample.dosen)
-            add(Sample.mentorIkhwan)
-            add(Sample.mentorAkhwat)
-            add(Sample.pjIkhwan)
-            add(Sample.pjAkhwat)
-            add(Sample.admin)
-        }
-    }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val accounts = Sample.usersForAdmin
     var addOpen by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
     PageHead("Manajemen akun", "${accounts.size} akun aktif · peran diatur Admin")
     Text(
@@ -126,62 +125,111 @@ fun AdminAccountsScreen() {
     if (addOpen) {
         AddAccountDialog(
             existing = accounts.map { it.nimNip }.toSet(),
-            onClose = { addOpen = false },
-            onSave = {
-                accounts.add(0, it)
-                addOpen = false
+            busy = busy,
+            onClose = { if (!busy) addOpen = false },
+            onSave = { name, identity, email, password, phone, role, gender ->
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Masuk sebagai Admin untuk menambah akun", Toast.LENGTH_LONG).show()
+                } else {
+                    busy = true
+                    scope.launch {
+                        RepoWrite.adminCreateAccount(
+                            email = email,
+                            password = password,
+                            fullName = name,
+                            role = role.name,
+                            nimNip = identity.ifBlank { null },
+                            phone = phone.ifBlank { null },
+                            gender = gender?.name,
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            addOpen = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal membuat akun", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }
 }
 
 @Composable
-private fun AddAccountDialog(existing: Set<String>, onClose: () -> Unit, onSave: (User) -> Unit) {
+private fun AddAccountDialog(
+    existing: Set<String>,
+    busy: Boolean,
+    onClose: () -> Unit,
+    onSave: (name: String, identity: String, email: String, password: String, phone: String, role: Role, gender: Gender?) -> Unit,
+) {
     var name by remember { mutableStateOf("") }
     var identity by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var genderLabel by remember { mutableStateOf(Gender.IKHWAN.label) }
     var roleLabel by remember { mutableStateOf(Role.PEMENTOR.label) }
     val role = Role.entries.first { it.label == roleLabel }
-    val duplicate = identity in existing
-    val valid = name.isNotBlank() && identity.isNotBlank() && !duplicate
+    val needsGender = role == Role.PEMENTOR || role == Role.PJ
+    val duplicate = identity.isNotBlank() && identity in existing
+    val emailOk = email.contains("@") && email.contains(".")
+    val valid = name.isNotBlank() && emailOk && password.length >= 6 && !duplicate &&
+        (!needsGender || genderLabel.isNotBlank())
 
-    Dialog(onDismissRequest = onClose) {
+    Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah akun", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))
-                Text("Akun aktif setelah disimpan. Bagikan akses lewat nomor WhatsApp.", fontSize = 12.sp, color = Q.muted)
+                Text("Akun langsung bisa login memakai email & kata sandi ini.", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(12.dp))
                 AccountField("Nama lengkap", name, { name = it }, "Nama sesuai data kampus", Geist)
                 Spacer(Modifier.height(10.dp))
-                AccountField("NIP / NIM", identity, { identity = it }, "1926… atau 47124…", GeistMono)
+                AccountField("NIP / NIM (opsional)", identity, { identity = it }, "1926… atau 47124…", GeistMono)
+                Spacer(Modifier.height(10.dp))
+                AccountField("Email", email, { email = it.trim() }, "nama@pnup.ac.id", Geist)
+                Spacer(Modifier.height(10.dp))
+                AccountField("Kata sandi", password, { password = it }, "minimal 6 karakter", Geist)
                 Spacer(Modifier.height(10.dp))
                 AccountField("Nomor WhatsApp", phone, { phone = it }, "+62 812-…", Geist)
                 Spacer(Modifier.height(12.dp))
                 Text("Peran", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(4.dp))
-                FilterChips(Role.entries.map { it.label }, roleLabel, { roleLabel = it })
+                FilterChips(
+                    Role.entries.filter { it != Role.MAHASISWA }.map { it.label },
+                    roleLabel,
+                    { roleLabel = it },
+                )
+                if (needsGender) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("Gender", fontSize = 12.sp, color = Q.muted)
+                    Spacer(Modifier.height(4.dp))
+                    FilterChips(Gender.entries.map { it.label }, genderLabel, { genderLabel = it })
+                }
                 if (duplicate) {
                     Spacer(Modifier.height(8.dp))
                     Text("NIP / NIM sudah dipakai akun lain.", fontSize = 12.sp, color = Q.negative)
                 }
+                if (email.isNotBlank() && !emailOk) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Format email tidak valid.", fontSize = 12.sp, color = Q.negative)
+                }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
-                    "Simpan akun",
+                    if (busy) "Menyimpan…" else "Simpan akun",
                     onClick = {
                         onSave(
-                            User(
-                                id = "u-${System.currentTimeMillis()}",
-                                nimNip = identity.trim(),
-                                name = name.trim(),
-                                role = role,
-                                gender = if (role == Role.ADMIN || role == Role.DOSEN) null else Gender.AKHWAT,
-                                meta = role.label,
-                                phone = phone.trim(),
-                            ),
+                            name.trim(),
+                            identity.trim(),
+                            email.trim(),
+                            password,
+                            phone.trim(),
+                            role,
+                            if (needsGender) Gender.entries.first { it.label == genderLabel } else null,
                         )
                     },
-                    enabled = valid,
+                    enabled = valid && !busy,
                 )
             }
         }
@@ -221,8 +269,12 @@ private fun AccountField(
 
 @Composable
 fun AdminKelasScreen() {
-    val classes = remember { mutableStateListOf<ClassInfo>().apply { addAll(Sample.classes) } }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val classes = Sample.classes
     var addOpen by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val dosenOptions = Sample.accounts.filter { it.role == Role.DOSEN }
 
     PageHead("Manajemen kelas", "${classes.size} kelas · ${Sample.classInfo.year}")
     Text(
@@ -307,34 +359,73 @@ fun AdminKelasScreen() {
     if (addOpen) {
         AddClassDialog(
             existing = classes.map { it.short }.toSet(),
-            onClose = { addOpen = false },
-            onSave = {
-                classes.add(it)
-                addOpen = false
+            dosenOptions = dosenOptions,
+            busy = busy,
+            onClose = { if (!busy) addOpen = false },
+            onSave = { short, name, department, dosenId, combined ->
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Masuk sebagai Admin untuk menambah kelas", Toast.LENGTH_LONG).show()
+                } else {
+                    busy = true
+                    scope.launch {
+                        RepoWrite.adminCreateClass(
+                            code = short,
+                            name = name,
+                            department = department,
+                            year = Sample.classInfo.year,
+                            dosenId = dosenId,
+                            combined = combined,
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            addOpen = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal membuat kelas", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }
 }
 
 @Composable
-private fun AddClassDialog(existing: Set<String>, onClose: () -> Unit, onSave: (ClassInfo) -> Unit) {
+private fun AddClassDialog(
+    existing: Set<String>,
+    dosenOptions: List<User>,
+    busy: Boolean,
+    onClose: () -> Unit,
+    onSave: (short: String, name: String, department: String, dosenId: Long, combined: Boolean) -> Unit,
+) {
     var short by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("Agama Islam 1") }
     var department by remember { mutableStateOf("") }
     var combined by remember { mutableStateOf(false) }
+    var dosenLabel by remember { mutableStateOf(dosenOptions.firstOrNull()?.name ?: "") }
+    val selectedDosen = dosenOptions.firstOrNull { it.name == dosenLabel }
     val duplicate = short in existing
-    val valid = short.isNotBlank() && name.isNotBlank() && department.isNotBlank() && !duplicate
+    val valid = short.isNotBlank() && name.isNotBlank() && department.isNotBlank() &&
+        !duplicate && selectedDosen != null
 
-    Dialog(onDismissRequest = onClose) {
+    Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah kelas", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(12.dp))
-                AccountField("Kode singkat", short, { short = it }, "Contoh: TI 1D", GeistMono)
+                AccountField("Kode kelas", short, { short = it }, "Contoh: A-3E", GeistMono)
                 Spacer(Modifier.height(10.dp))
                 AccountField("Nama mata kuliah", name, { name = it }, "Agama Islam 1", Geist)
                 Spacer(Modifier.height(10.dp))
-                AccountField("Jurusan", department, { department = it }, "Teknik Informatika", Geist)
+                AccountField("Jurusan", department, { department = it }, "Jurusan A", Geist)
+                Spacer(Modifier.height(12.dp))
+                Text("Dosen pengampu", fontSize = 12.sp, color = Q.muted)
+                Spacer(Modifier.height(4.dp))
+                if (dosenOptions.isEmpty()) {
+                    Text("Belum ada akun Dosen. Buat dulu di Manajemen akun.", fontSize = 12.sp, color = Q.negative)
+                } else {
+                    FilterChips(dosenOptions.map { it.name }, dosenLabel, { dosenLabel = it })
+                }
                 Spacer(Modifier.height(12.dp))
                 Text("Tipe kelompok", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(4.dp))
@@ -349,21 +440,13 @@ private fun AddClassDialog(existing: Set<String>, onClose: () -> Unit, onSave: (
                 }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
-                    "Simpan kelas",
+                    if (busy) "Menyimpan…" else "Simpan kelas",
                     onClick = {
-                        onSave(
-                            ClassInfo(
-                                code = "AGI101-${short.trim().replace(" ", "")}",
-                                short = short.trim(),
-                                name = name.trim(),
-                                department = department.trim(),
-                                year = Sample.classInfo.year,
-                                dosen = Sample.classInfo.dosen,
-                                combined = combined,
-                            ),
-                        )
+                        selectedDosen?.let { d ->
+                            onSave(short.trim(), name.trim(), department.trim(), d.id.toLong(), combined)
+                        }
                     },
-                    enabled = valid,
+                    enabled = valid && !busy,
                 )
             }
         }

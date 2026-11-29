@@ -45,6 +45,7 @@ data class Group(
     val pj: String,
     val members: Int,
     val combined: Boolean = false,
+    val classCode: String = "",
 )
 
 data class Student(
@@ -276,4 +277,6 @@ data class WhitelistEntry(
     val isPj: Boolean = false,
     val classCode: String = "TI 1A",
     val groupName: String? = null,
+    val verified: Boolean = false,
+    val userId: Long? = null,
 )

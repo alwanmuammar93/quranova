@@ -17,21 +17,25 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import android.widget.Toast
 import id.quranova.app.data.Gender
+import id.quranova.app.data.Live
+import id.quranova.app.data.RepoWrite
 import id.quranova.app.data.Sample
-import id.quranova.app.data.WhitelistEntry
+import id.quranova.app.data.Sync
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.FilterChips
 import id.quranova.app.ui.components.PageHead
@@ -46,6 +50,7 @@ import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.theme.Geist
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import kotlinx.coroutines.launch
 
 @Composable
 fun AdminOverviewScreen(
@@ -216,13 +221,15 @@ private fun MasterRow(label: String, meta: String, onClick: (() -> Unit)?) {
 
 @Composable
 fun AdminWhitelistScreen() {
-    val added = remember { mutableStateListOf<WhitelistEntry>() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tab by remember { mutableStateOf("Semua") }
     var query by remember { mutableStateOf("") }
     var showAll by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
-    val all = Sample.whitelist + added
+    val all = Sample.whitelist
     val pending = all.count { !it.registered }
     val list = all.filter { entry ->
         val matchTab = when (tab) {
@@ -323,26 +330,51 @@ fun AdminWhitelistScreen() {
     if (addOpen) {
         AddNimDialog(
             existing = all.map { it.nim }.toSet(),
-            onClose = { addOpen = false },
-            onSave = { entry ->
-                added.add(0, entry)
-                addOpen = false
+            busy = busy,
+            onClose = { if (!busy) addOpen = false },
+            onSave = { nim, name, gender, classCode, groupName ->
+                val profile = Live.profile
+                if (profile == null) {
+                    Toast.makeText(context, "Masuk sebagai Admin untuk menambah NIM", Toast.LENGTH_LONG).show()
+                } else {
+                    busy = true
+                    scope.launch {
+                        RepoWrite.adminAddWhitelist(
+                            nim = nim,
+                            name = name,
+                            classCode = classCode,
+                            gender = gender.name,
+                            groupName = groupName,
+                        ).onSuccess {
+                            Sync.refresh(profile)
+                            addOpen = false
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menambah NIM", Toast.LENGTH_LONG).show()
+                        }
+                        busy = false
+                    }
+                }
             },
         )
     }
 }
 
 @Composable
-private fun AddNimDialog(existing: Set<String>, onClose: () -> Unit, onSave: (WhitelistEntry) -> Unit) {
+private fun AddNimDialog(
+    existing: Set<String>,
+    busy: Boolean,
+    onClose: () -> Unit,
+    onSave: (nim: String, name: String, gender: Gender, classCode: String, groupName: String?) -> Unit,
+) {
     var nim by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(Gender.IKHWAN) }
-    var classCode by remember { mutableStateOf(Sample.classInfo.short) }
+    var classCode by remember { mutableStateOf(Sample.classes.firstOrNull()?.code ?: "") }
     var groupName by remember { mutableStateOf<String?>(null) }
     val duplicate = nim in existing
-    val valid = nim.length == 8 && nim.all { it.isDigit() } && name.isNotBlank() && !duplicate
+    val valid = nim.length == 8 && nim.all { it.isDigit() } && name.isNotBlank() && !duplicate && classCode.isNotBlank()
 
-    Dialog(onDismissRequest = onClose) {
+    Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah NIM whitelist", fontSize = 16.sp, color = Q.text)
@@ -353,18 +385,30 @@ private fun AddNimDialog(existing: Set<String>, onClose: () -> Unit, onSave: (Wh
                 Spacer(Modifier.height(12.dp))
                 Text("Kelas", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(4.dp))
-                FilterChips(Sample.classes.map { it.short }, classCode, { classCode = it })
+                FilterChips(
+                    Sample.classes.map { it.short },
+                    Sample.classes.firstOrNull { it.code == classCode }?.short ?: "",
+                    { label ->
+                        Sample.classes.firstOrNull { it.short == label }?.let {
+                            classCode = it.code
+                            groupName = null
+                        }
+                    },
+                )
                 Spacer(Modifier.height(12.dp))
                 Text("Kelompok gender", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(Gender.entries.map { it.label }, gender.label, { label ->
                     gender = Gender.entries.first { it.label == label }
+                    groupName = null
                 })
                 Spacer(Modifier.height(12.dp))
                 Text("Kelompok mentoring (opsional)", fontSize = 12.sp, color = Q.muted)
                 Spacer(Modifier.height(4.dp))
+                val groupChoices = Sample.groups
+                    .filter { g -> g.gender == gender && g.classCode == classCode }
                 FilterChips(
-                    options = listOf("Ikuti gender", "Ikhwan 1", "Akhwat 1", "Akhwat 2 · Gabungan"),
+                    options = listOf("Ikuti gender") + groupChoices.map { it.name },
                     selected = groupName ?: "Ikuti gender",
                     onSelect = { label -> groupName = if (label == "Ikuti gender") null else label },
                 )
@@ -374,20 +418,9 @@ private fun AddNimDialog(existing: Set<String>, onClose: () -> Unit, onSave: (Wh
                 }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
-                    "Tambah",
-                    onClick = {
-                        onSave(
-                            WhitelistEntry(
-                                nim,
-                                name.trim(),
-                                gender,
-                                registered = false,
-                                classCode = classCode,
-                                groupName = groupName,
-                            ),
-                        )
-                    },
-                    enabled = valid,
+                    if (busy) "Menyimpan…" else "Tambah",
+                    onClick = { onSave(nim, name.trim(), gender, classCode, groupName) },
+                    enabled = valid && !busy,
                 )
             }
         }
