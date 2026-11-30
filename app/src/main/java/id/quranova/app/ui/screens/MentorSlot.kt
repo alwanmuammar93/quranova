@@ -274,7 +274,7 @@ private fun AddSlotDialog(
     val subuh = times[timeIdx].first == "04:30"
 
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah slot", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))

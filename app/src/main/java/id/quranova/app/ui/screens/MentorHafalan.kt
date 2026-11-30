@@ -28,9 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +79,7 @@ import id.quranova.app.ui.components.fmtScore
 import id.quranova.app.ui.theme.Geist
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import id.quranova.app.ui.theme.QuranTextStyles
 import kotlinx.coroutines.launch
 
 private fun defaultMemorizations(passed: Int): List<Memorization> = Sample.surahs.mapIndexed { index, surah ->
@@ -392,21 +394,21 @@ private fun SurahSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Setoran hafalan", fontSize = 14.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Tutup", tint = Q.ink, modifier = Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Setoran hafalan", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 }
-                Text(studentName, fontSize = 12.sp, color = Q.muted)
+                Text(studentName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${surah.latin} · ${surah.ayah} ayat", fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+                        Text("${surah.latin} · ${surah.ayah} ayat", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("Surah ke-${surah.number} · kurikulum wajib", fontSize = 12.sp, color = Q.muted)
+                        Text("Surah ke-${surah.number} · kurikulum wajib", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(surah.arabic, fontSize = 26.sp, color = Q.text)
+                    Text(surah.arabic, style = QuranTextStyles.arabicSurahTitle, color = MaterialTheme.colorScheme.onSurface)
                 }
                 Spacer(Modifier.height(18.dp))
 
@@ -794,7 +796,7 @@ private fun CreateTaskDialog(onClose: () -> Unit, onSave: (Assignment) -> Unit) 
     var instructions by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Buat tugas", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))
@@ -834,7 +836,7 @@ private fun CreateTaskDialog(onClose: () -> Unit, onSave: (Assignment) -> Unit) 
 private fun NoteDialog(initial: String, onClose: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Catatan evaluasi", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))
@@ -876,7 +878,7 @@ private fun GradeSubmissionDialog(
     var feedback by remember { mutableStateOf("") }
     val value = score.toDoubleOrNull()
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text(item.studentName, fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(2.dp))
@@ -946,7 +948,7 @@ private fun UploadDialog(
     var summary by remember { mutableStateOf("") }
     var meetingText by remember { mutableStateOf("8") }
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Unggah materi", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))
@@ -1009,7 +1011,7 @@ private fun SetoranReviewDialog(
     val value = scoreText.toDoubleOrNull()
 
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text(item.studentName, fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(2.dp))

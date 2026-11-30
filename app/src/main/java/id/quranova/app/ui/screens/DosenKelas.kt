@@ -259,7 +259,7 @@ fun MentorProfileDialog(user: User, group: Group, onClose: () -> Unit) {
     var saved by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onClose) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text(user.name, fontSize = 18.sp, color = Q.text)
                 Spacer(Modifier.height(2.dp))

@@ -1,8 +1,11 @@
 package id.quranova.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,16 +13,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,18 +41,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import id.quranova.app.R
 import id.quranova.app.data.AuthRepository
 import id.quranova.app.data.Profile
 import id.quranova.app.ui.components.PrimaryButton
 import id.quranova.app.ui.components.QCard
-import id.quranova.app.ui.theme.Geist
-import id.quranova.app.ui.theme.Q
+import id.quranova.app.ui.components.SecondaryButton
+import id.quranova.app.ui.theme.LocalExtendedColors
 import id.quranova.app.ui.theme.QTheme
 import kotlinx.coroutines.launch
 
@@ -51,6 +69,7 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -78,38 +97,123 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
     }
 
     QTheme {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        val cs = MaterialTheme.colorScheme
+        val ext = LocalExtendedColors.current
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
-                Modifier
+                modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 40.dp),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("QURANOVA", fontFamily = Geist, fontSize = 30.sp, color = Q.text)
-                Spacer(Modifier.height(6.dp))
-                Text("Mentoring Al-Qur'an kampus", fontSize = 13.sp, color = Q.muted)
-                Spacer(Modifier.height(28.dp))
+                // Brand Header dengan Logo Baru QURANOVA
+                Surface(
+                    modifier = Modifier.size(132.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    color = cs.surface,
+                    border = BorderStroke(1.dp, cs.outlineVariant),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_quranova),
+                        contentDescription = "Logo QURANOVA",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = if (register) "Daftar Akun Mahasiswa" else "Selamat Datang",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = cs.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Sistem Mentoring Al-Qur'an Kampus",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(24.dp))
 
-                Row(Modifier.fillMaxWidth()) {
-                    TabLabel("Masuk", !register, Modifier.weight(1f)) { register = false; error = null }
-                    TabLabel("Daftar", register, Modifier.weight(1f)) { register = true; error = null }
+                // Segmented Mode Switcher (Masuk / Daftar)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(cs.surfaceVariant)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AuthModeTab("Masuk", !register, Modifier.weight(1f)) { register = false; error = null }
+                    AuthModeTab("Daftar", register, Modifier.weight(1f)) { register = true; error = null }
                 }
                 Spacer(Modifier.height(16.dp))
 
-                QCard {
+                QCard(padding = 20) {
                     if (register) {
-                        Field("NIM", nim, { nim = it }, placeholder = "Contoh: 2405011", keyboard = KeyboardType.Number)
-                        Field("Nama lengkap", name, { name = it }, placeholder = "Sesuai data akademik")
+                        AuthField(
+                            label = "NIM",
+                            value = nim,
+                            onChange = { nim = it },
+                            placeholder = "Contoh: 47124001",
+                            keyboard = KeyboardType.Number,
+                            leadingIcon = Icons.Rounded.Person,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        AuthField(
+                            label = "Nama lengkap",
+                            value = name,
+                            onChange = { name = it },
+                            placeholder = "Sesuai data akademik",
+                            leadingIcon = Icons.Rounded.Person,
+                        )
+                        Spacer(Modifier.height(12.dp))
                     }
-                    Field("Email", email, { email = it }, placeholder = "nama@kampus.ac.id", keyboard = KeyboardType.Email)
-                    Field("Kata sandi", password, { password = it }, placeholder = "Minimal 6 karakter", password = true)
+
+                    AuthField(
+                        label = "Email",
+                        value = email,
+                        onChange = { email = it },
+                        placeholder = "nama@kampus.ac.id",
+                        keyboard = KeyboardType.Email,
+                        leadingIcon = Icons.Rounded.Email,
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    AuthField(
+                        label = "Kata sandi",
+                        value = password,
+                        onChange = { password = it },
+                        placeholder = "Minimal 6 karakter",
+                        keyboard = KeyboardType.Password,
+                        leadingIcon = Icons.Rounded.Lock,
+                        password = true,
+                        passwordVisible = passwordVisible,
+                        onTogglePassword = { passwordVisible = !passwordVisible },
+                    )
 
                     if (error != null) {
-                        Text(error!!, fontSize = 12.sp, lineHeight = 17.sp, color = Q.negative)
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(ext.statusRejected.container)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = error!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.statusRejected.onContainer,
+                            )
+                        }
                     }
 
+                    Spacer(Modifier.height(20.dp))
                     PrimaryButton(
                         text = when {
                             busy -> "Memproses..."
@@ -123,85 +227,108 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
 
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (register) {
+                    text = if (register) {
                         "Pendaftaran memakai NIM yang sudah di-whitelist dosen. Akun baru berperan mahasiswa; peran lain diatur admin."
                     } else {
                         "Gunakan email dan kata sandi akun QURANOVA Anda."
                     },
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = Q.faint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
 
-                Spacer(Modifier.height(24.dp))
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .background(Q.surface, RoundedCornerShape(6.dp))
-                        .border(1.dp, Q.border, RoundedCornerShape(6.dp))
-                        .clickable { onDemo() }
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Masuk mode demo (data contoh)", fontSize = 13.sp, color = Q.text)
-                }
+                Spacer(Modifier.height(20.dp))
+                SecondaryButton(
+                    text = "Masuk mode demo (data contoh)",
+                    onClick = onDemo,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TabLabel(text: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable { onClick() }) {
+private fun AuthModeTab(text: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .height(42.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (active) cs.surface else Color.Transparent)
+            .then(
+                if (active) Modifier.border(1.dp, cs.outlineVariant, MaterialTheme.shapes.small)
+                else Modifier,
+            )
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
         Text(
-            text,
-            fontFamily = Geist,
-            fontSize = 15.sp,
-            color = if (active) Q.text else Q.muted,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(if (active) Q.ink else Q.rule),
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (active) cs.primary else cs.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun Field(
+private fun AuthField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
     placeholder: String,
     keyboard: KeyboardType = KeyboardType.Text,
+    leadingIcon: ImageVector? = null,
     password: Boolean = false,
+    passwordVisible: Boolean = false,
+    onTogglePassword: (() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
-        Spacer(Modifier.height(6.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .background(Q.white, RoundedCornerShape(6.dp))
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-        ) {
-            if (value.isEmpty()) Text(placeholder, fontSize = 14.sp, color = Q.faint)
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                singleLine = true,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-                visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-    }
+    val cs = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        placeholder = { Text(placeholder, color = cs.onSurfaceVariant.copy(alpha = 0.65f)) },
+        leadingIcon = if (leadingIcon != null) {
+            {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = cs.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        } else null,
+        trailingIcon = if (password && onTogglePassword != null) {
+            {
+                TextButton(onClick = onTogglePassword) {
+                    Text(
+                        text = if (passwordVisible) "Tutup" else "Lihat",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.primary,
+                    )
+                }
+            }
+        } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        visualTransformation = if (password && !passwordVisible) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = cs.surface,
+            unfocusedContainerColor = cs.surface,
+            focusedBorderColor = cs.primary,
+            unfocusedBorderColor = cs.outline,
+            focusedLabelColor = cs.primary,
+            unfocusedLabelColor = cs.onSurfaceVariant,
+            cursorColor = cs.primary,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

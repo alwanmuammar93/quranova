@@ -13,17 +13,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.List
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,51 +71,51 @@ import id.quranova.app.ui.theme.QTheme
 data class ScreenDef(val key: String, val label: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val mahasiswaScreens = listOf(
-    ScreenDef("beranda", "Beranda", "Beranda", Icons.Outlined.Home),
-    ScreenDef("belajar", "Belajar", "Materi & tugas", Icons.Outlined.List),
-    ScreenDef("hafalan", "Hafalan", "Hafalan wajib", Icons.Outlined.Star),
-    ScreenDef("nilai", "Nilai", "Nilai saya", Icons.Outlined.CheckCircle),
+    ScreenDef("beranda", "Beranda", "Beranda", Icons.Rounded.Home),
+    ScreenDef("belajar", "Belajar", "Materi & tugas", Icons.AutoMirrored.Rounded.List),
+    ScreenDef("hafalan", "Hafalan", "Hafalan wajib", Icons.Rounded.Star),
+    ScreenDef("nilai", "Nilai", "Nilai saya", Icons.Rounded.CheckCircle),
 )
 
 private val pjScreens = listOf(
-    ScreenDef("booking", "Booking", "War Booking", Icons.Outlined.DateRange),
-    ScreenDef("riwayat", "Riwayat", "Riwayat booking", Icons.Outlined.List),
+    ScreenDef("booking", "Booking", "War Booking", Icons.Rounded.DateRange),
+    ScreenDef("riwayat", "Riwayat", "Riwayat booking", Icons.AutoMirrored.Rounded.List),
 )
 
 private val mentorScreens = listOf(
-    ScreenDef("bimbingan", "Bimbingan", "List Pementoring", Icons.Outlined.List),
-    ScreenDef("presensi", "Presensi", "Presensi", Icons.Outlined.CheckCircle),
-    ScreenDef("hafalan", "Hafalan", "Setoran hafalan", Icons.Outlined.Star),
-    ScreenDef("forum", "Forum", "Forum & tugas", Icons.Outlined.Home),
+    ScreenDef("bimbingan", "Bimbingan", "List Pementoring", Icons.AutoMirrored.Rounded.List),
+    ScreenDef("presensi", "Presensi", "Presensi", Icons.Rounded.CheckCircle),
+    ScreenDef("hafalan", "Hafalan", "Setoran hafalan", Icons.Rounded.Star),
+    ScreenDef("forum", "Forum", "Forum & tugas", Icons.Rounded.Home),
 )
 
 private val dosenScreens = listOf(
-    ScreenDef("ringkasan", "Ringkasan", "Ringkasan kelas", Icons.Outlined.Home),
-    ScreenDef("kelas", "Kelas & PJ", "Kelas & PJ", Icons.Outlined.Person),
-    ScreenDef("nilai", "Nilai", "Rekap nilai", Icons.Outlined.CheckCircle),
-    ScreenDef("soal", "Bank soal", "Bank soal", Icons.Outlined.List),
+    ScreenDef("ringkasan", "Ringkasan", "Ringkasan kelas", Icons.Rounded.Home),
+    ScreenDef("kelas", "Kelas & PJ", "Kelas & PJ", Icons.Rounded.Person),
+    ScreenDef("nilai", "Nilai", "Rekap nilai", Icons.Rounded.CheckCircle),
+    ScreenDef("soal", "Bank soal", "Bank soal", Icons.AutoMirrored.Rounded.List),
 )
 
 private val adminScreens = listOf(
-    ScreenDef("ringkasan", "Ringkasan", "Ringkasan sistem", Icons.Outlined.Home),
-    ScreenDef("whitelist", "Whitelist", "Whitelist NIM", Icons.Outlined.Person),
-    ScreenDef("akun", "Akun", "Manajemen akun", Icons.Outlined.AccountCircle),
-    ScreenDef("kelas", "Kelas", "Manajemen kelas", Icons.Outlined.DateRange),
-    ScreenDef("bobot", "Bobot", "Bobot penilaian", Icons.Outlined.Settings),
+    ScreenDef("ringkasan", "Ringkasan", "Ringkasan sistem", Icons.Rounded.Home),
+    ScreenDef("whitelist", "Whitelist", "Whitelist NIM", Icons.Rounded.Person),
+    ScreenDef("akun", "Akun", "Manajemen akun", Icons.Rounded.AccountCircle),
+    ScreenDef("kelas", "Kelas", "Manajemen kelas", Icons.Rounded.DateRange),
+    ScreenDef("bobot", "Bobot", "Bobot penilaian", Icons.Rounded.Settings),
 )
 
 private val adminExtra = listOf(
-    ScreenDef("surah", "Surah wajib", "Surah wajib", Icons.Outlined.Star),
+    ScreenDef("surah", "Surah wajib", "Surah wajib", Icons.Rounded.Star),
 )
 
 private val pementorExtra = listOf(
-    ScreenDef("jadwal", "Atur jadwal", "Atur jadwal", Icons.Outlined.DateRange),
+    ScreenDef("jadwal", "Atur jadwal", "Atur jadwal", Icons.Rounded.DateRange),
 )
 
 private val pjExtra = listOf(
-    ScreenDef("m-belajar", "Belajar", "Materi & tugas", Icons.Outlined.List),
-    ScreenDef("m-hafalan", "Hafalan", "Hafalan wajib", Icons.Outlined.Star),
-    ScreenDef("m-nilai", "Nilai", "Nilai saya", Icons.Outlined.CheckCircle),
+    ScreenDef("m-belajar", "Belajar", "Materi & tugas", Icons.AutoMirrored.Rounded.List),
+    ScreenDef("m-hafalan", "Hafalan", "Hafalan wajib", Icons.Rounded.Star),
+    ScreenDef("m-nilai", "Nilai", "Nilai saya", Icons.Rounded.CheckCircle),
 )
 
 private fun screensFor(role: Role): List<ScreenDef> = when (role) {
@@ -185,7 +186,8 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
         if (role == Role.PEMENTOR) "Profil & nomor WhatsApp" to ({ profileOpen = true }) else null
 
     QTheme {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        val cs = MaterialTheme.colorScheme
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -259,9 +261,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                         }
                     }
                     Text(
-                        "Data contoh · QURANOVA 0.1",
-                        fontSize = 11.sp,
-                        color = Q.faint,
+                        "QURANOVA LMS · v0.1",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(top = 28.dp, bottom = 24.dp),
                     )
                 }
@@ -339,11 +341,12 @@ private fun PickerDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Q.surface,
-        shape = RoundedCornerShape(12.dp),
-        title = { Text(title, fontSize = 16.sp, color = Q.text) },
+        containerColor = cs.surface,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface) },
         text = {
             Column {
                 options.forEach { option ->
@@ -351,14 +354,22 @@ private fun PickerDialog(
                         Modifier
                             .fillMaxWidth()
                             .padding(bottom = 4.dp)
-                            .background(if (option == selected) Q.raised else Q.surface, RoundedCornerShape(6.dp))
+                            .background(
+                                if (option == selected) cs.primaryContainer else cs.surface,
+                                MaterialTheme.shapes.small,
+                            )
                             .clickable { onSelect(option) }
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(option, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+                        Text(
+                            option,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (option == selected) cs.onPrimaryContainer else cs.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
                         if (option == selected) {
-                            Icon(Icons.Outlined.Check, contentDescription = null, tint = Q.ink, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -366,7 +377,7 @@ private fun PickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Tutup", fontSize = 14.sp, color = Q.ink)
+                Text("Tutup", style = MaterialTheme.typography.labelLarge, color = cs.primary)
             }
         },
     )
