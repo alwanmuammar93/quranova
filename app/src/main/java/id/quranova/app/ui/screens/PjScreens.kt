@@ -1,9 +1,8 @@
 package id.quranova.app.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,11 +25,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import id.quranova.app.data.Availability
 import id.quranova.app.data.Live
 import id.quranova.app.data.RepoWrite
 import id.quranova.app.data.Sample
@@ -35,6 +39,7 @@ import id.quranova.app.data.Sync
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.EmptyFrame
 import id.quranova.app.ui.components.FilterChips
+import id.quranova.app.ui.components.GenderBadge
 import id.quranova.app.ui.components.PageHead
 import id.quranova.app.ui.components.PrimaryButton
 import id.quranova.app.ui.components.QCard
@@ -46,8 +51,7 @@ import id.quranova.app.ui.components.StatusPill
 import id.quranova.app.ui.components.TextAction
 import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.theme.GeistMono
-import id.quranova.app.ui.theme.Q
-import id.quranova.app.ui.theme.QBrush
+import id.quranova.app.ui.theme.LocalExtendedColors
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -56,6 +60,8 @@ private fun isoDow(iso: String?): Int =
 
 @Composable
 fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
@@ -94,33 +100,38 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
     val openCount = slots.count { it.status == "AVAILABLE" && it.id != bookedSlotKey }
 
     PageHead("War Booking", "$groupLabel · PJ ${Live.profile?.name ?: Sample.pjAkhwat.name}")
-    Text(
-        when {
-            booked != null -> "Slot ${booked.day}, ${booked.date} terkunci untuk $groupLabel. Pementor ${booked.mentor} kini pembimbing kelompok."
-            else -> "Belum ada slot terkunci. $openCount slot Pementor tersedia pekan ini."
-        },
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
-        color = Q.text,
-        modifier = Modifier.padding(top = 8.dp),
-    )
+    Spacer(Modifier.height(6.dp))
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (booked != null) ext.slotBooked.container else ext.slotUrgent.container)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = when {
+                booked != null -> "Slot ${booked.day}, ${booked.date} terkunci untuk $groupLabel. Pementor ${booked.mentor} kini pembimbing kelompok."
+                else -> "Belum ada slot terkunci. $openCount slot Pementor tersedia pekan ini."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (booked != null) ext.slotBooked.onContainer else ext.slotUrgent.onContainer,
+        )
+    }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(8.dp))
     SectionHead("Waktu kosong kelas", action = "Tambah", onAction = { addAvailOpen = true })
     Text(
         "Tandai jam yang benar-benar kosong. Slot Pementor di luar jendela ini disembunyikan.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = Q.muted,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 8.dp),
     )
     if (availability.isEmpty()) {
         QCard {
             Text(
                 "Belum ada waktu kosong ditandai. Seluruh slot Pementor yang sesuai gender ditampilkan.",
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = Q.muted,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
             )
         }
     } else {
@@ -129,12 +140,12 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
                 availability.forEachIndexed { index, a ->
                     if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(a.dayName, fontSize = 14.sp, color = Q.text)
-                            Text(a.time, fontFamily = GeistMono, fontSize = 12.sp, color = Q.muted)
+                            Text(a.dayName, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                            Text(a.time, fontFamily = GeistMono, fontSize = 12.sp, color = cs.onSurfaceVariant)
                         }
                         TextAction(
                             "Hapus",
@@ -150,7 +161,7 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
                                     busy = false
                                 }
                             },
-                            color = Q.negative,
+                            color = cs.error,
                         )
                     }
                 }
@@ -162,34 +173,41 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
     if (booked == null) {
         EmptyFrame("Belum ada booking aktif")
     } else {
-        QCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Booking aktif", fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                StatusPill("Aktif", Tone.POSITIVE)
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.outlinedCardColors(containerColor = cs.surface),
+            border = BorderStroke(1.5.dp, cs.primary),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Booking aktif", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    StatusPill("Aktif", Tone.POSITIVE)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("${booked.day}, ${booked.date}", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
+                Spacer(Modifier.height(2.dp))
+                Text("${booked.time} · ${booked.mentor}", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                if (booked.subuh) {
+                    Spacer(Modifier.height(8.dp))
+                    StatusPill("Sesi subuh · 04.30–06.00", Tone.DATA)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Batas pembatalan 24 jam (H-1) sebelum sesi.", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                DividerLine()
+                Spacer(Modifier.height(4.dp))
+                TextAction("Batalkan booking", onClick = { cancelOpen = true }, color = cs.error)
             }
-            Spacer(Modifier.height(8.dp))
-            Text("${booked.day}, ${booked.date}", fontSize = 20.sp, lineHeight = 26.sp, color = Q.text)
-            Spacer(Modifier.height(2.dp))
-            Text("${booked.time} · ${booked.mentor}", fontSize = 13.sp, color = Q.muted)
-            if (booked.subuh) {
-                Spacer(Modifier.height(6.dp))
-                StatusPill("Sesi subuh · 04.30–06.00", Tone.DATA)
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("Batas pembatalan 24 jam (H-1) sebelum sesi.", fontSize = 11.sp, color = Q.faint)
-            Spacer(Modifier.height(12.dp))
-            DividerLine()
-            Spacer(Modifier.height(4.dp))
-            TextAction("Batalkan booking", onClick = { cancelOpen = true }, color = Q.negative)
         }
     }
 
     SectionHead("Slot Pementor", action = "Riwayat", onAction = onOpenRiwayat)
     Text(
         "Maksimal tiga slot per Pementor. Satu booking aktif per kelompok. Slot di luar waktu kosong kelas disembunyikan.",
-        fontSize = 11.sp,
-        color = Q.muted,
-        modifier = Modifier.padding(bottom = 10.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 12.dp),
     )
 
     if (slots.isEmpty()) {
@@ -199,44 +217,66 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
     slots.forEach { slot ->
         val mine = slot.id == bookedSlotKey
         val taken = !mine && (slot.takenBy != null || slot.status == "BOOKED")
-        QCard(modifier = Modifier.padding(bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(slot.day, fontSize = 11.sp, color = Q.muted)
-                        Spacer(Modifier.width(8.dp))
-                        if (slot.subuh) StatusPill("Subuh", Tone.DATA)
+        val slotPair = when {
+            mine -> ext.slotBooked
+            taken -> ext.slotFull
+            else -> ext.slotAvailable
+        }
+        val statusText = when {
+            mine -> "Milik $groupLabel"
+            taken -> "Terisi"
+            activeBooking != null -> "Batal dulu"
+            else -> "Tersedia"
+        }
+
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.outlinedCardColors(containerColor = cs.surface),
+            border = BorderStroke(if (mine) 1.5.dp else 1.dp, if (mine) cs.primary else cs.outlineVariant),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(slot.mentor, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                            if (slot.gender != null) {
+                                Spacer(Modifier.width(8.dp))
+                                GenderBadge(slot.gender)
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${slot.day}, ${slot.date}", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                            if (slot.subuh) {
+                                Spacer(Modifier.width(8.dp))
+                                StatusPill("Subuh", Tone.DATA)
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(slot.time, fontFamily = GeistMono, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
+                        if (taken && slot.takenBy != null) {
+                            Spacer(Modifier.height(2.dp))
+                            Text("Dipesan ${slot.takenBy}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(slot.date, fontSize = 16.sp, color = Q.text)
-                    Spacer(Modifier.height(2.dp))
-                    Text(slot.time, fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
-                    Spacer(Modifier.height(2.dp))
-                    Text("Bersama ${slot.mentor}", fontSize = 11.sp, color = Q.muted)
-                    if (taken) {
-                        Text("Dipesan ${slot.takenBy}", fontSize = 11.sp, color = Q.muted)
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(slotPair.container)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(statusText, style = MaterialTheme.typography.labelSmall, color = slotPair.onContainer, maxLines = 1)
                     }
                 }
-                Spacer(Modifier.width(10.dp))
-                when {
-                    mine -> StatusPill("Milik $groupLabel", Tone.POSITIVE)
-                    taken -> StatusPill("Terisi", Tone.NEUTRAL)
-                    activeBooking != null -> StatusPill("Batal dulu", Tone.NEUTRAL)
-                    else -> Box(
-                        Modifier
-                            .height(40.dp)
-                            .background(QBrush.button, RoundedCornerShape(6.dp))
-                            .clickable { if (!busy) pending = slot }
-                            .padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "Pesan",
-                            fontSize = 13.sp,
-                            color = Q.white,
-                            modifier = Modifier.padding(vertical = 11.dp),
-                        )
-                    }
+                if (!mine && !taken && activeBooking == null) {
+                    Spacer(Modifier.height(14.dp))
+                    PrimaryButton(
+                        text = if (busy) "Memproses..." else "Pesan slot",
+                        onClick = { if (!busy) pending = slot },
+                        enabled = !busy,
+                    )
                 }
             }
         }
@@ -244,9 +284,8 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
 
     Text(
         "Slot dikunci dengan transaksi atomik. Jika kelas lain memesan lebih dulu, permintaan ditolak otomatis dan slot berubah menjadi Terisi.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = Q.faint,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
     )
 
     pending?.let { slot ->
@@ -329,6 +368,7 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
 
 @Composable
 private fun CancelBookingDialog(slot: Slot, onClose: () -> Unit, onConfirm: (String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
     val reasons = listOf(
         "Bentrok jadwal kelas",
         "Kegiatan kampus",
@@ -339,18 +379,17 @@ private fun CancelBookingDialog(slot: Slot, onClose: () -> Unit, onConfirm: (Str
     var note by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onClose) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Batalkan booking", fontSize = 16.sp, color = Q.text)
+        Surface(color = cs.surface, shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(20.dp)) {
+                Text("Batalkan booking", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${slot.date}, ${slot.time} · ${slot.mentor}. Slot dilepas dan bisa diambil kelas lain.",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = Q.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(14.dp))
-                Text("Alasan pembatalan", fontSize = 12.sp, color = Q.muted)
+                Text("Alasan pembatalan", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(reasons, reason, { reason = it })
                 Spacer(Modifier.height(12.dp))
@@ -375,6 +414,7 @@ private fun CancelBookingDialog(slot: Slot, onClose: () -> Unit, onConfirm: (Str
 
 @Composable
 private fun AddAvailabilityDialog(onClose: () -> Unit, onSave: (Int, String, String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
     val days = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
     var day by remember { mutableStateOf("Senin") }
     var start by remember { mutableStateOf("16:00") }
@@ -383,18 +423,17 @@ private fun AddAvailabilityDialog(onClose: () -> Unit, onSave: (Int, String, Str
     val valid = timePattern.matches(start) && timePattern.matches(end) && start < end
 
     Dialog(onDismissRequest = onClose) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Tambah waktu kosong", fontSize = 16.sp, color = Q.text)
+        Surface(color = cs.surface, shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(20.dp)) {
+                Text("Tambah waktu kosong", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Jam format 24 jam dan harus selesai setelah mulai, contoh 16:00–17:30.",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = Q.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(14.dp))
-                Text("Hari", fontSize = 12.sp, color = Q.muted)
+                Text("Hari", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(days, day, { day = it })
                 Spacer(Modifier.height(12.dp))
@@ -416,6 +455,7 @@ private fun AddAvailabilityDialog(onClose: () -> Unit, onSave: (Int, String, Str
 
 @Composable
 fun PjRiwayatScreen() {
+    val cs = MaterialTheme.colorScheme
     val bookings = Sample.bookings
     val active = bookings.count { it.rawStatus == "ACTIVE" || (it.rawStatus == null && it.status == "Aktif") }
     val cancelled = bookings.count { it.status == "Dibatalkan" }
@@ -423,11 +463,11 @@ fun PjRiwayatScreen() {
     PageHead("Riwayat booking", "${Sample.myGroupName.ifBlank { "Kelas" }} · semester 2026/2027 Ganjil")
 
     QCard(padding = 0) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             MiniStat("Total", bookings.size.toString(), Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(cs.outlineVariant))
             MiniStat("Aktif", active.toString(), Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(cs.outlineVariant))
             MiniStat("Dibatalkan", cancelled.toString(), Modifier.weight(1f))
         }
     }
@@ -435,8 +475,8 @@ fun PjRiwayatScreen() {
     SectionHead("Semua pemesanan")
     Text(
         "Terbaru di atas · ${bookings.size} pemesanan tercatat.",
-        fontSize = 11.sp,
-        color = Q.muted,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 8.dp),
     )
     QCard(padding = 0) {
@@ -448,15 +488,15 @@ fun PjRiwayatScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(booking.date, fontSize = 14.sp, color = Q.text)
+                        Text(booking.date, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("${booking.time} · ${booking.mentor}", fontSize = 11.sp, color = Q.muted)
+                        Text("${booking.time} · ${booking.mentor}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         if (booking.status == "Dibatalkan") {
                             Spacer(Modifier.height(2.dp))
-                            Text(booking.note, fontSize = 11.sp, color = Q.negative)
+                            Text(booking.note, style = MaterialTheme.typography.labelSmall, color = cs.error)
                         } else {
                             Spacer(Modifier.height(2.dp))
-                            Text(booking.note, fontSize = 11.sp, color = Q.muted)
+                            Text(booking.note, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         }
                     }
                     StatusPill(
@@ -470,8 +510,7 @@ fun PjRiwayatScreen() {
     Spacer(Modifier.height(10.dp))
     Text(
         "Pembatalan paling lambat 24 jam (H-1) sebelum sesi dimulai. Alasan pembatalan tercatat pada riwayat.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = Q.faint,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
     )
 }

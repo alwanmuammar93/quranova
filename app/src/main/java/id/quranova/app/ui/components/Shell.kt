@@ -1,7 +1,10 @@
 package id.quranova.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,32 +23,56 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import id.quranova.app.ui.theme.Q
+import id.quranova.app.R
 
 data class NavItem(val key: String, val label: String, val icon: ImageVector)
 
-/** A pointed mihrab arch, drawn for QURANOVA. Not a letter in a box. */
+/** Logo resmi QURANOVA dari aset drawable baru. */
 @Composable
-fun QMark(size: Int = 20, tint: androidx.compose.ui.graphics.Color = Q.ink) {
+fun QuranovaBrandLogo(size: Int = 34, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Image(
+        painter = painterResource(id = R.drawable.logo_quranova),
+        contentDescription = "Logo QURANOVA",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size.dp)
+            .clip(MaterialTheme.shapes.small)
+            .border(1.dp, cs.outlineVariant, MaterialTheme.shapes.small),
+    )
+}
+
+/** Legacy mark dipertahankan untuk kompatibilitas bila dipanggil. */
+@Composable
+fun QMark(size: Int = 20, tint: Color = MaterialTheme.colorScheme.primary) {
     Canvas(Modifier.size(size.dp)) {
         val w = this.size.width
         val h = this.size.height
@@ -74,41 +101,68 @@ fun QTopBar(
     onMenu: () -> Unit,
     onSubtitleClick: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        QMark(20)
-        Spacer(Modifier.width(10.dp))
-        Column(
-            Modifier
-                .weight(1f)
-                .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().background(cs.surface)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("QURANOVA", fontSize = 13.sp, lineHeight = 16.sp, color = Q.text)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(subtitle, fontSize = 11.sp, lineHeight = 14.sp, color = Q.muted, maxLines = 1)
-                if (onSubtitleClick != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text("▾", fontSize = 11.sp, lineHeight = 14.sp, color = Q.ink)
+            QuranovaBrandLogo(size = 34)
+            Spacer(Modifier.width(12.dp))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+            ) {
+                Text(
+                    text = "QURANOVA",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                    ),
+                    color = cs.onSurface,
+                    maxLines = 1,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (onSubtitleClick != null) {
+                        Spacer(Modifier.width(4.dp))
+                        Text("▾", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                    }
                 }
             }
+            IconButton(onClick = onMenu, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Rounded.Menu,
+                    contentDescription = "Buka menu",
+                    tint = cs.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
-        IconButton(onClick = onMenu, modifier = Modifier.size(44.dp)) {
-            Icon(Icons.Outlined.Menu, contentDescription = "Buka menu", tint = Q.ink, modifier = Modifier.size(20.dp))
-        }
+        HorizontalDivider(thickness = 1.dp, color = cs.outlineVariant)
     }
 }
 
 @Composable
 fun QBottomBar(items: List<NavItem>, selectedKey: String, onSelect: (NavItem) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Q.surface)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Q.rule))
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().background(cs.surface)) {
+        HorizontalDivider(thickness = 1.dp, color = cs.outlineVariant)
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
@@ -123,21 +177,26 @@ fun QBottomBar(items: List<NavItem>, selectedKey: String, onSelect: (NavItem) ->
                 ) {
                     Box(
                         modifier = Modifier
-                            .background(if (selected) Q.raised else Q.surface, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 12.dp, vertical = 3.dp),
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (selected) cs.primaryContainer else Color.Transparent)
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
                     ) {
                         Icon(
                             item.icon,
-                            contentDescription = null,
-                            tint = if (selected) Q.ink else Q.muted,
-                            modifier = Modifier.size(20.dp),
+                            contentDescription = item.label,
+                            tint = if (selected) cs.primary else cs.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        item.label,
-                        fontSize = 11.sp,
-                        color = if (selected) Q.ink else Q.muted,
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (selected) cs.primary else cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -165,11 +224,12 @@ fun QMenuSheet(
     footerAction: Pair<String, () -> Unit>? = null,
 ) {
     if (!visible) return
+    val cs = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -178,29 +238,46 @@ fun QMenuSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    QMark(20)
-                    Spacer(Modifier.width(10.dp))
-                    Text("QURANOVA", fontSize = 20.sp, color = Q.text, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Tutup menu", tint = Q.ink, modifier = Modifier.size(20.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QuranovaBrandLogo(size = 34)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "QURANOVA",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = "Tutup menu",
+                            tint = cs.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
                 Text(
                     contextLine,
-                    fontSize = 13.sp,
-                    color = Q.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Q.surface, RoundedCornerShape(8.dp))
-                        .padding(14.dp),
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.outlinedCardColors(containerColor = cs.surface),
+                    border = BorderStroke(1.dp, cs.outlineVariant),
                 ) {
-                    Text(userName, fontSize = 16.sp, color = Q.text)
-                    Spacer(Modifier.height(2.dp))
-                    Text(userMeta, fontSize = 12.sp, color = Q.muted)
+                    Column(Modifier.padding(16.dp)) {
+                        Text(userName, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                        Spacer(Modifier.height(2.dp))
+                        Text(userMeta, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
                 }
                 Spacer(Modifier.height(20.dp))
                 navItems.forEach { item ->
@@ -213,7 +290,12 @@ fun QMenuSheet(
                 }
                 if (extraItems.isNotEmpty()) {
                     Spacer(Modifier.height(20.dp))
-                    Text(extraTitle, fontSize = 12.sp, color = Q.muted, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(
+                        extraTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
+                    )
                     extraItems.forEach { item ->
                         MenuRow(
                             label = item.label,
@@ -233,7 +315,12 @@ fun QMenuSheet(
                     )
                 }
                 Spacer(Modifier.height(24.dp))
-                Text("Peran demo", fontSize = 12.sp, color = Q.muted, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    "Peran demo",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
+                )
                 roles.forEach { role ->
                     MenuRow(
                         label = role,
@@ -245,16 +332,22 @@ fun QMenuSheet(
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "Keluar",
-                    fontSize = 14.sp,
-                    color = Q.negative,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cs.error,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(48.dp)
+                        .clip(MaterialTheme.shapes.medium)
                         .clickable { onSignOut() }
-                        .padding(vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 14.dp),
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Prototipe UI · data contoh", fontSize = 12.sp, color = Q.faint)
+                Text(
+                    "QURANOVA LMS · Material 3",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
             }
         }
     }
@@ -262,56 +355,75 @@ fun QMenuSheet(
 
 @Composable
 private fun MenuRow(label: String, selected: Boolean, icon: ImageVector?, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .background(if (selected) Q.raised else Q.ground, RoundedCornerShape(6.dp))
+            .height(48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) cs.primaryContainer else Color.Transparent)
             .clickable { onClick() }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (selected) Q.ink else Q.muted, modifier = Modifier.size(18.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) cs.primary else cs.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
             Spacer(Modifier.width(12.dp))
         }
         Text(
             label,
-            fontSize = 15.sp,
-            color = if (selected) Q.ink else Q.muted,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         if (selected) {
-            Icon(Icons.Outlined.Check, contentDescription = null, tint = Q.ink, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
         }
     }
 }
 
 @Composable
 fun PageHead(title: String, subline: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
-        Text(title, fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
         if (subline != null) {
             Spacer(Modifier.height(4.dp))
-            Text(subline, fontSize = 13.sp, lineHeight = 18.sp, color = Q.muted)
+            Text(subline, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, fontSize = 16.sp, lineHeight = 22.sp, color = Q.text, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
-            Text(action, fontSize = 13.sp, color = Q.ink, modifier = Modifier.clickable { onAction() })
+            Text(
+                action,
+                style = MaterialTheme.typography.labelLarge,
+                color = cs.primary,
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable { onAction() }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            )
         }
     }
 }
 
 @Composable
 fun DividerLine() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Q.rule))
+    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
 }

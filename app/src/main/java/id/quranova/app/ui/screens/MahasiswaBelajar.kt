@@ -29,9 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +81,9 @@ import id.quranova.app.ui.components.fmt1
 import id.quranova.app.ui.components.fmtScore
 import id.quranova.app.ui.theme.Geist
 import id.quranova.app.ui.theme.GeistMono
+import id.quranova.app.ui.theme.LocalExtendedColors
 import id.quranova.app.ui.theme.Q
+import id.quranova.app.ui.theme.QuranTextStyles
 import kotlinx.coroutines.launch
 
 @Composable
@@ -384,7 +387,7 @@ fun MahasiswaHafalanScreen() {
                         color = Q.muted,
                     )
                 }
-                Text(next.arabic, fontSize = 20.sp, color = Q.text)
+                Text(next.arabic, style = QuranTextStyles.arabicSurahTitle, color = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.height(12.dp))
             PrimaryButton(
@@ -541,11 +544,22 @@ private fun SetoranDialog(
     }
 
     Sheet(onClose = onClose) {
-        Text("Setor hafalan", fontSize = 12.sp, color = Q.muted)
+        val cs = MaterialTheme.colorScheme
+        val ext = LocalExtendedColors.current
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Setor hafalan", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Box(
+                Modifier
+                    .background(ext.videoBadge.container, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text("Video", style = MaterialTheme.typography.labelSmall, color = ext.videoBadge.onContainer)
+            }
+        }
         Spacer(Modifier.height(8.dp))
-        Text("${surah.latin} · ${surah.ayah} ayat", fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+        Text("${surah.latin} · ${surah.ayah} ayat", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
         Spacer(Modifier.height(6.dp))
-        Text(surah.arabic, fontSize = 24.sp, color = Q.text)
+        Text(surah.arabic, style = QuranTextStyles.arabicSurahTitle, color = cs.onSurface)
         Spacer(Modifier.height(12.dp))
         Text(
             "Rekam bacaanmu atau unggah video yang sudah ada. Video langsung dikirim ke Pementor untuk dinilai.",
@@ -864,22 +878,23 @@ private fun AssignmentDialog(
 
 @Composable
 private fun AssignmentEditor(text: String, onChange: (String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 132.dp)
-            .background(Q.surface, RoundedCornerShape(6.dp))
-            .border(1.dp, Q.control, RoundedCornerShape(6.dp))
-            .padding(12.dp),
+            .background(cs.surface, MaterialTheme.shapes.medium)
+            .border(1.dp, cs.outline, MaterialTheme.shapes.medium)
+            .padding(14.dp),
     ) {
         if (text.isEmpty()) {
-            Text("Tulis rangkuman 300–500 kata, atau tempel tautan berkas.", fontSize = 14.sp, color = Q.faint)
+            Text("Tulis rangkuman 300–500 kata, atau tempel tautan berkas.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
         }
         BasicTextField(
             value = text,
             onValueChange = onChange,
-            textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 21.sp, color = Q.text),
-            cursorBrush = SolidColor(Q.ink),
+            textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 21.sp, color = cs.onSurface),
+            cursorBrush = SolidColor(cs.primary),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -932,27 +947,32 @@ private fun QuizDialog(quiz: Quiz, onClose: () -> Unit, onFinish: (Double) -> Un
             Text(q.text, fontSize = 20.sp, lineHeight = 28.sp, color = Q.text)
             Spacer(Modifier.height(18.dp))
             q.options.forEachIndexed { optionIndex, option ->
+                val cs = MaterialTheme.colorScheme
                 val selected = answers[index] == optionIndex
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .background(if (selected) Q.raised else Q.surface, RoundedCornerShape(6.dp))
-                        .border(1.dp, if (selected) Q.ink else Q.control, RoundedCornerShape(6.dp))
+                        .padding(bottom = 10.dp)
+                        .background(if (selected) cs.primaryContainer else cs.surface, MaterialTheme.shapes.medium)
+                        .border(if (selected) 1.5.dp else 1.dp, if (selected) cs.primary else cs.outlineVariant, MaterialTheme.shapes.medium)
                         .clickable {
                             answers = answers.toMutableList().also { it[index] = optionIndex }
                         }
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         ('A' + optionIndex).toString(),
                         fontFamily = GeistMono,
                         fontSize = 12.sp,
-                        color = Q.muted,
+                        color = if (selected) cs.primary else cs.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
-                    Text(option, fontSize = 14.sp, color = Q.text)
+                    Text(
+                        option,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (selected) cs.onPrimaryContainer else cs.onSurface,
+                    )
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -969,11 +989,12 @@ private fun QuizDialog(quiz: Quiz, onClose: () -> Unit, onFinish: (Double) -> Un
 
 @Composable
 private fun Sheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -982,10 +1003,10 @@ private fun Sheet(onClose: () -> Unit, content: @Composable () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("QURANOVA", fontSize = 14.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Tutup", tint = Q.ink, modifier = Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("QURANOVA", style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = cs.primary, modifier = Modifier.size(24.dp))
                     }
                 }
                 content()

@@ -1,7 +1,6 @@
 package id.quranova.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -19,9 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -42,6 +46,8 @@ import id.quranova.app.data.Weights
 import id.quranova.app.ui.components.AttendanceKind
 import id.quranova.app.ui.components.AttendanceStrip
 import id.quranova.app.ui.components.DividerLine
+import id.quranova.app.ui.components.GenderBadge
+import id.quranova.app.ui.components.GradeAMilestoneBanner
 import id.quranova.app.ui.components.HeroScoreCard
 import id.quranova.app.ui.components.PageHead
 import id.quranova.app.ui.components.PrimaryButton
@@ -55,8 +61,7 @@ import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.components.fmt1
 import id.quranova.app.ui.components.fmtScore
 import id.quranova.app.ui.theme.GeistMono
-import id.quranova.app.ui.theme.Q
-import id.quranova.app.ui.theme.QBrush
+import id.quranova.app.ui.theme.LocalExtendedColors
 
 @Composable
 fun MahasiswaBerandaScreen(
@@ -64,6 +69,7 @@ fun MahasiswaBerandaScreen(
     onOpenHafalan: () -> Unit,
     onOpenNilai: () -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
     val p = Sample.myProgress()
     val w = Weights()
     val score = p.recommended(w)
@@ -76,61 +82,62 @@ fun MahasiswaBerandaScreen(
         title = "Beranda",
         subline = "Assalamu'alaikum, Rafaella · Akhwat 1 · Pertemuan 7 dari 16",
     )
-    Text(
-        if (p.blockedFromA(w))
-            "Nilai ${fmt1(score)} sudah di atas 85, tetapi huruf A tertahan syarat hafalan/mentoring."
-        else
-            "Hafalan menahan nilaimu: ${p.surahPassed} dari 25 surah, syarat nilai A butuh 20.",
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
-        color = Q.text,
-        modifier = Modifier.padding(top = 8.dp),
-    )
+    Spacer(Modifier.height(8.dp))
+    GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
 
     Spacer(Modifier.height(14.dp))
     QCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Jadwal bimbingan", fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
-            if (bookedSlot != null) StatusPill("Terkunci", Tone.POSITIVE)
+            Text("Jadwal bimbingan", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            GenderBadge(Sample.demoStudent.gender)
+            if (bookedSlot != null) {
+                Spacer(Modifier.width(6.dp))
+                StatusPill("Terkunci", Tone.POSITIVE)
+            }
         }
         if (bookedSlot != null) {
-            Spacer(Modifier.height(8.dp))
-            Text("${bookedSlot.day}, ${bookedSlot.date}", fontSize = 20.sp, lineHeight = 26.sp, color = Q.text)
+            Spacer(Modifier.height(10.dp))
+            Text("${bookedSlot.day}, ${bookedSlot.date}", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
             Spacer(Modifier.height(2.dp))
-            Text("${bookedSlot.time} · ${bookedSlot.mentor}", fontSize = 13.sp, color = Q.muted)
+            Text("${bookedSlot.time} · ${bookedSlot.mentor}", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             if (bookedSlot.subuh) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 StatusPill("Sesi subuh", Tone.DATA)
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 "Dipesan PJ ${Sample.demoStudent.group} lewat War Booking. Batalkan lewat PJ bila berhalangan.",
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                color = Q.faint,
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
             )
         } else {
-            Spacer(Modifier.height(6.dp))
-            Text("Belum ada slot terkunci pekan ini. Hubungi PJ kelompok.", fontSize = 12.sp, color = Q.muted)
+            Spacer(Modifier.height(8.dp))
+            Text("Belum ada slot terkunci pekan ini. Hubungi PJ kelompok.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(14.dp))
     if (nextTask != null) {
         QCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tugas terdekat", fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
+                Text("Tugas terdekat", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
                 StatusPill(nextTask.dueNote, Tone.WARNING)
             }
             Spacer(Modifier.height(8.dp))
-            Text(nextTask.title, fontSize = 20.sp, lineHeight = 26.sp, color = Q.text)
+            Text(
+                nextTask.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = cs.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 "Pertemuan ${nextTask.meeting} · tenggat ${nextTask.due}",
-                fontSize = 13.sp,
-                color = Q.muted,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             ProgressTrack(
                 ratio = p.tugasDone.toFloat() / p.tugasTotal,
                 left = "Terkumpul",
@@ -141,7 +148,7 @@ fun MahasiswaBerandaScreen(
         }
     }
 
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(14.dp))
     HeroScoreCard(
         label = "Rekomendasi nilai",
         score = fmt1(score),
@@ -156,26 +163,25 @@ fun MahasiswaBerandaScreen(
     Spacer(Modifier.height(8.dp))
     Text(
         "Kontribusi 20% ke nilai Agama di SIAKAD: ${fmt1(p.siakadContribution(w))}.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = Q.faint,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
     )
 
     SectionHead("Kehadiran", action = "Riwayat", onAction = { attendanceOpen = true })
     QCard(onClick = { attendanceOpen = true }) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${p.hadir}", fontFamily = GeistMono, fontSize = 24.sp, color = Q.text)
-            Text("  dari ${p.meetingsHeld} pertemuan", fontSize = 13.sp, color = Q.muted, modifier = Modifier.padding(bottom = 3.dp))
+            Text("${p.hadir}", fontFamily = GeistMono, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+            Text("  dari ${p.meetingsHeld} pertemuan", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
             Spacer(Modifier.weight(1f))
-            Text("${fmtScore(p.attendancePct)}%", fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+            Text("${fmtScore(p.attendancePct)}%", fontFamily = GeistMono, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
         }
         Spacer(Modifier.height(12.dp))
         AttendanceStrip(p.attendance)
         Spacer(Modifier.height(10.dp))
         Text(
             "Satu izin tercatat pekan ini. Ketuk untuk riwayat per pertemuan.",
-            fontSize = 11.sp,
-            color = Q.faint,
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
         )
     }
 
@@ -184,36 +190,34 @@ fun MahasiswaBerandaScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${p.surahPassed}", fontFamily = GeistMono, fontSize = 24.sp, color = Q.text)
-                    Text("  dari 25 surah lulus", fontSize = 13.sp, color = Q.muted, modifier = Modifier.padding(bottom = 3.dp))
+                    Text("${p.surahPassed}", fontFamily = GeistMono, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+                    Text("  dari 25 surah lulus", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
                 }
                 Spacer(Modifier.height(2.dp))
-                Text("Syarat nilai A butuh 20 surah", fontSize = 11.sp, color = Q.faint)
+                Text("Syarat nilai A butuh 20 surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
             ProgressRing(
                 ratio = p.surahPassed / 25f,
                 label = "${fmtScore(p.hafalanPct)}%",
-                size = 56,
+                size = 58,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         ProgressTrack(ratio = (p.surahPassed / 25f), markerRatio = 0.8f)
         Spacer(Modifier.height(10.dp))
         Text(
             if (nextSurah != null)
                 "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat), Rabu 25 Nov bersama ${Sample.mentorAkhwat.name}."
             else "Seluruh 25 surah wajib sudah lulus.",
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-            color = Q.muted,
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "Capaian hafalan = ${p.surahPassed} ÷ 25 × 100 = ${fmtScore(p.hafalanPct)}%.",
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            color = Q.faint,
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
         )
     }
 
@@ -227,19 +231,25 @@ fun MahasiswaBerandaScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(quiz.title, fontSize = 14.sp, lineHeight = 20.sp, color = Q.text)
+                    Text(
+                        quiz.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         "${quiz.window} · ${quiz.durationMin} menit · satu kali",
-                        fontSize = 12.sp,
-                        color = Q.muted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.width(10.dp))
                 if (quiz.done) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(fmtScore(quiz.score ?: 0.0), fontFamily = GeistMono, fontSize = 16.sp, color = Q.text)
-                        Text("nilai", fontSize = 11.sp, color = Q.muted)
+                        Text(fmtScore(quiz.score ?: 0.0), fontFamily = GeistMono, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+                        Text("nilai", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     }
                 } else {
                     StatusPill("Belum", Tone.NEUTRAL)
@@ -255,49 +265,51 @@ fun MahasiswaBerandaScreen(
 
 @Composable
 private fun AttendanceHistoryDialog(sessions: List<AttendanceSession>, onClose: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
+                    .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Riwayat presensi", fontSize = 14.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Tutup", tint = Q.ink, modifier = Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Riwayat presensi", style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = cs.primary, modifier = Modifier.size(24.dp))
                     }
                 }
-                Text("Kehadiran", fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
-                Spacer(Modifier.height(2.dp))
+                Text("Kehadiran", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
+                Spacer(Modifier.height(4.dp))
                 val hadir = sessions.count { it.status == AttendanceKind.HADIR }
                 val izin = sessions.count { it.status == AttendanceKind.IZIN }
                 Text(
                     "${sessions.size} pertemuan tercatat · $hadir hadir · $izin izin",
-                    fontSize = 12.sp,
-                    color = Q.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(14.dp))
                 QCard(padding = 0) {
                     Column {
                         sessions.forEachIndexed { index, session ->
                             if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             "Pertemuan ${session.meeting} · ${session.date}",
                                             fontFamily = GeistMono,
                                             fontSize = 11.sp,
-                                            color = Q.muted,
+                                            color = cs.onSurfaceVariant,
                                         )
                                         Spacer(Modifier.height(3.dp))
-                                        Text(session.topic, fontSize = 14.sp, lineHeight = 19.sp, color = Q.text)
+                                        Text(session.topic, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     StatusPill(session.status.label, toneFor(session.status))
@@ -306,9 +318,8 @@ private fun AttendanceHistoryDialog(sessions: List<AttendanceSession>, onClose: 
                                     Spacer(Modifier.height(6.dp))
                                     Text(
                                         session.note,
-                                        fontSize = 12.sp,
-                                        lineHeight = 17.sp,
-                                        color = Q.muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = cs.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -318,9 +329,8 @@ private fun AttendanceHistoryDialog(sessions: List<AttendanceSession>, onClose: 
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Presensi diisi Pementor setiap pertemuan. Izin dan sakit perlu keterangan.",
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = Q.faint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(24.dp))
             }
@@ -338,6 +348,7 @@ private fun toneFor(kind: AttendanceKind): Tone = when (kind) {
 
 @Composable
 fun MahasiswaNilaiScreen() {
+    val cs = MaterialTheme.colorScheme
     val p = Sample.myProgress()
     val w = Weights()
     val score = p.recommended(w)
@@ -356,12 +367,13 @@ fun MahasiswaNilaiScreen() {
         right = "${fmt1(score)} dari 100",
         pill = "Draf",
     )
+    Spacer(Modifier.height(10.dp))
+    GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
     Spacer(Modifier.height(8.dp))
     Text(
         "Kontribusi 20% ke nilai mata kuliah Agama: ${fmt1(p.siakadContribution(w))} dari ${fmt1(score)}.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = Q.faint,
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
     )
 
     SectionHead("Komponen nilai")
@@ -376,10 +388,10 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Nilai rekomendasi", fontSize = 14.sp, color = Q.text)
-                Text("Total bobot ${w.total}%", fontSize = 11.sp, color = Q.muted)
+                Text("Nilai rekomendasi", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Text("Total bobot ${w.total}%", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            Text(fmt1(score), fontFamily = GeistMono, fontSize = 20.sp, color = Q.text)
+            Text(fmt1(score), fontFamily = GeistMono, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
         }
     }
 
@@ -401,9 +413,8 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(12.dp))
         Text(
             "Syarat A ditetapkan Admin pada konfigurasi bobot. Bila salah satu syarat belum terpenuhi, huruf A diturunkan ke A-.",
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            color = Q.faint,
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
         )
     }
 
@@ -412,15 +423,16 @@ fun MahasiswaNilaiScreen() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .width(3.dp)
+                    .width(4.dp)
                     .height(36.dp)
-                    .background(Q.control, RoundedCornerShape(2.dp)),
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(cs.primary),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Menunggu Dosen Pengampu", fontSize = 14.sp, color = Q.text)
+                Text("Menunggu Dosen Pengampu", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${Sample.classInfo.dosen}", fontSize = 12.sp, color = Q.muted)
+                Text("${Sample.classInfo.dosen}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
     }
@@ -428,13 +440,14 @@ fun MahasiswaNilaiScreen() {
 
 @Composable
 private fun RequirementRow(label: String, target: String, actual: String, met: Boolean) {
+    val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 13.sp, color = Q.text)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
             Spacer(Modifier.height(2.dp))
-            Text("Target $target", fontSize = 11.sp, color = Q.muted)
+            Text("Target $target", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
         }
-        Text(actual, fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+        Text(actual, fontFamily = GeistMono, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
         Spacer(Modifier.width(10.dp))
         StatusPill(if (met) "Terpenuhi" else "Belum", if (met) Tone.POSITIVE else Tone.NEGATIVE)
     }
@@ -442,18 +455,19 @@ private fun RequirementRow(label: String, target: String, actual: String, met: B
 
 @Composable
 fun GradeSummaryRow(name: String, meta: String, score: Double, letter: String, trailing: @Composable (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 14.sp, lineHeight = 19.sp, color = Q.text)
+            Text(name, style = MaterialTheme.typography.titleSmall, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(meta, fontSize = 11.sp, color = Q.muted)
+            Text(meta, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(fmt1(score), fontFamily = GeistMono, fontSize = 14.sp, color = Q.text, textAlign = TextAlign.End)
+        Text(fmt1(score), fontFamily = GeistMono, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.onSurface, textAlign = TextAlign.End)
         Spacer(Modifier.width(8.dp))
-        Text(letter, fontSize = 13.sp, color = Q.text, modifier = Modifier.width(24.dp), textAlign = TextAlign.End)
+        Text(letter, style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.width(26.dp), textAlign = TextAlign.End)
         if (trailing != null) {
             Spacer(Modifier.width(8.dp))
             trailing()
@@ -462,19 +476,23 @@ fun GradeSummaryRow(name: String, meta: String, score: Double, letter: String, t
 }
 
 @Composable
-fun FillBar(ratio: Float, modifier: Modifier = Modifier, height: Int = 6) {
+fun FillBar(ratio: Float, modifier: Modifier = Modifier, height: Int = 8) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
     Box(
         modifier
             .fillMaxWidth()
             .height(height.dp)
-            .background(Q.raised, RoundedCornerShape((height / 2).dp)),
+            .clip(RoundedCornerShape(999.dp))
+            .background(cs.surfaceVariant),
     ) {
         if (ratio > 0f) {
             Box(
                 Modifier
                     .fillMaxWidth(ratio.coerceIn(0f, 1f))
                     .fillMaxHeight()
-                    .background(QBrush.bar, RoundedCornerShape((height / 2).dp)),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(ext.progressFill.container),
             )
         }
     }
@@ -482,17 +500,18 @@ fun FillBar(ratio: Float, modifier: Modifier = Modifier, height: Int = 6) {
 
 @Composable
 fun MiniStats(items: List<Pair<String, String>>) {
+    val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         items.forEach { (label, value) ->
             Column(
                 Modifier
                     .weight(1f)
-                    .background(Q.surface)
+                    .background(cs.surface)
                     .padding(vertical = 12.dp, horizontal = 12.dp),
             ) {
-                Text(label, fontSize = 11.sp, color = Q.muted)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
-                Text(value, fontFamily = GeistMono, fontSize = 18.sp, color = Q.text)
+                Text(value, fontFamily = GeistMono, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
             }
         }
     }

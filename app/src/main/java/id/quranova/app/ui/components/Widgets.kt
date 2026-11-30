@@ -2,6 +2,7 @@ package id.quranova.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,36 +24,47 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.quranova.app.ui.theme.Geist
+import id.quranova.app.data.Gender
 import id.quranova.app.ui.theme.GeistMono
+import id.quranova.app.ui.theme.LocalExtendedColors
 import id.quranova.app.ui.theme.Q
 import id.quranova.app.ui.theme.QBrush
 import java.util.Locale
@@ -66,12 +79,28 @@ fun QCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val base = modifier
-        .fillMaxWidth()
-        .background(Q.surface, RoundedCornerShape(8.dp))
-        .border(1.dp, Q.border, RoundedCornerShape(8.dp))
-    Box(if (onClick != null) base.clickable { onClick() } else base) {
-        Column(Modifier.padding(padding.dp)) { content() }
+    val shape = MaterialTheme.shapes.large
+    val colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    if (onClick != null) {
+        OutlinedCard(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            shape = shape,
+            colors = colors,
+            border = border,
+        ) {
+            Column(Modifier.padding(padding.dp)) { content() }
+        }
+    } else {
+        OutlinedCard(
+            modifier = modifier.fillMaxWidth(),
+            shape = shape,
+            colors = colors,
+            border = border,
+        ) {
+            Column(Modifier.padding(padding.dp)) { content() }
+        }
     }
 }
 
@@ -79,19 +108,82 @@ enum class Tone { POSITIVE, NEGATIVE, WARNING, NEUTRAL, DATA }
 
 @Composable
 fun StatusPill(text: String, tone: Tone) {
+    val ext = LocalExtendedColors.current
     val (bg, ink) = when (tone) {
-        Tone.POSITIVE -> Q.posBg to Q.posInk
-        Tone.NEGATIVE -> Q.negBg to Q.negInk
-        Tone.WARNING -> Q.warnBg to Q.warnInk
-        Tone.NEUTRAL -> Q.neutralBg to Q.neutralInk
-        Tone.DATA -> Q.dataBg to Q.dataInk
+        Tone.POSITIVE -> ext.statusVerified.container to ext.statusVerified.onContainer
+        Tone.NEGATIVE -> ext.statusRejected.container to ext.statusRejected.onContainer
+        Tone.WARNING -> ext.statusPending.container to ext.statusPending.onContainer
+        Tone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        Tone.DATA -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     }
     Box(
         Modifier
-            .background(bg, RoundedCornerShape(4.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+            .clip(RoundedCornerShape(999.dp))
+            .background(bg)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, fontSize = 11.sp, lineHeight = 14.sp, color = ink, maxLines = 1)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun GenderBadge(gender: Gender) {
+    val ext = LocalExtendedColors.current
+    val pair = if (gender == Gender.IKHWAN) ext.groupIkhwan else ext.groupAkhwat
+    Box(
+        Modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(pair.container)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = gender.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = pair.onContainer,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun GradeAMilestoneBanner(
+    surahPassed: Int,
+    mentorScore: Double,
+    modifier: Modifier = Modifier,
+) {
+    val ext = LocalExtendedColors.current
+    val eligible = surahPassed >= 20 && mentorScore >= 60.0
+    val pair = if (eligible) ext.hafalanLulus else ext.gradeAHighlight
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(pair.container)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = pair.onContainer,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = if (eligible) {
+                "Syarat Nilai A terpenuhi ($surahPassed/25 surah lulus)."
+            } else {
+                "Syarat Nilai A: minimal 20 surah lulus ($surahPassed/25) dan nilai mentoring >= 60."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = pair.onContainer,
+        )
     }
 }
 
@@ -99,52 +191,75 @@ data class QStat(val label: String, val value: String, val unit: String? = null)
 
 @Composable
 fun StatStrip(stats: List<QStat>, columns: Int = stats.size) {
+    val cs = MaterialTheme.colorScheme
     QCard(padding = 0) {
         Column {
-            stats.chunked(columns).forEachIndexed { rowIndex, row ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp)) {
+            val rows = stats.chunked(columns)
+            rows.forEachIndexed { rowIndex, row ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     row.forEachIndexed { index, stat ->
                         Column(
                             Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Text(stat.label, fontSize = 12.sp, lineHeight = 16.sp, color = Q.muted)
-                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                stat.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text(
                                     stat.value,
                                     fontFamily = GeistMono,
                                     fontSize = 24.sp,
                                     lineHeight = 28.sp,
-                                    color = Q.text,
+                                    fontWeight = FontWeight.Bold,
+                                    color = cs.onSurface,
                                 )
                                 if (stat.unit != null) {
                                     Text(
                                         " ${stat.unit}",
-                                        fontSize = 12.sp,
-                                        color = Q.muted,
-                                        modifier = Modifier.padding(bottom = 4.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = cs.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 3.dp),
                                     )
                                 }
                             }
                         }
                         if (index < row.size - 1) {
-                            Box(Modifier.width(1.dp).height(40.dp).background(Q.rule))
+                            Box(
+                                Modifier
+                                    .width(1.dp)
+                                    .height(40.dp)
+                                    .background(cs.outlineVariant),
+                            )
                         }
                     }
                 }
-                if (rowIndex < stats.chunked(columns).lastIndex) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Q.rule))
+                if (rowIndex < rows.lastIndex) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(cs.outlineVariant),
+                    )
                 }
             }
         }
     }
 }
 
-/** The one hue goes here: the main data element of a screen. */
+/** Progress bar sesuai DESIGN.md: tinggi 8dp, stroke round, surfaceVariant track & progressFill. */
 @Composable
 fun ProgressTrack(
     ratio: Float,
@@ -152,35 +267,59 @@ fun ProgressTrack(
     right: String? = null,
     markerRatio: Float? = null,
 ) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
+    val clamped = ratio.coerceIn(0f, 1f)
     val animated by animateFloatAsState(
-        targetValue = ratio.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 650),
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = 600),
         label = "progress-track",
     )
+    val fillColor = if (clamped >= 1f) cs.tertiary else ext.progressFill.container
     Column(Modifier.fillMaxWidth()) {
         if (left != null || right != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (left != null) Text(left, fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                if (right != null) Text(right, fontFamily = GeistMono, fontSize = 12.sp, color = Q.text)
+                if (left != null) {
+                    Text(
+                        left,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (right != null) {
+                    Text(
+                        right,
+                        fontFamily = GeistMono,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = cs.onSurface,
+                    )
+                }
             }
             Spacer(Modifier.height(6.dp))
         }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .background(Q.raised, RoundedCornerShape(3.dp))
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(cs.surfaceVariant)
                 .then(
-                    if (markerRatio != null) Modifier.drawBehind {
-                        val x = size.width * markerRatio.coerceIn(0f, 1f)
-                        drawLine(
-                            color = Q.ink,
-                            start = Offset(x, 0f),
-                            end = Offset(x, size.height),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                    } else Modifier,
+                    if (markerRatio != null) {
+                        Modifier.drawBehind {
+                            val x = size.width * markerRatio.coerceIn(0f, 1f)
+                            drawLine(
+                                color = cs.primary,
+                                start = Offset(x, 0f),
+                                end = Offset(x, size.height),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
                 ),
         ) {
             if (animated > 0f) {
@@ -188,7 +327,8 @@ fun ProgressTrack(
                     Modifier
                         .fillMaxWidth(animated)
                         .fillMaxHeight()
-                        .background(QBrush.bar, RoundedCornerShape(3.dp)),
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(fillColor),
                 )
             }
         }
@@ -203,6 +343,7 @@ fun QRow(
     onClick: (() -> Unit)? = null,
     showChevron: Boolean = false,
 ) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,10 +353,22 @@ fun QRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, lineHeight = 20.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = cs.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (subline != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(subline, fontSize = 12.sp, lineHeight = 16.sp, color = Q.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subline,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (trailing != null) {
@@ -224,36 +377,50 @@ fun QRow(
         }
         if (showChevron) {
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Outlined.KeyboardArrowRight, contentDescription = null, tint = Q.muted, modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(6.dp)
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .then(if (enabled) Modifier.background(QBrush.button, shape) else Modifier),
-        shape = shape,
+            .height(48.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = Q.white,
-            disabledContainerColor = Q.raised,
-            disabledContentColor = Q.faint,
+            containerColor = cs.primary,
+            contentColor = cs.onPrimary,
+            disabledContainerColor = cs.surfaceVariant,
+            disabledContentColor = cs.onSurfaceVariant,
         ),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        Text(text, fontSize = 14.sp)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-/** The screen's main figure: palette gradient, white type, one data bar. */
+/** Hero card utama dengan gradien Navy-Slate editorial sesuai logo & DESIGN.md. */
 @Composable
 fun HeroScoreCard(
     label: String,
@@ -267,51 +434,90 @@ fun HeroScoreCard(
     pill: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val cs = MaterialTheme.colorScheme
     val animated by animateFloatAsState(
         targetValue = ratio.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 750),
+        animationSpec = tween(durationMillis = 700),
         label = "hero-score",
     )
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.large
     Column(
         Modifier
             .fillMaxWidth()
-            .background(QBrush.hero, shape)
+            .clip(shape)
+            .background(QBrush.hero)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(16.dp),
+            .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = 12.sp, lineHeight = 16.sp, color = Q.raised, modifier = Modifier.weight(1f))
-            if (pill != null) HeroChip(pill)
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.primaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            if (pill != null) {
+                HeroChip(pill)
+                if (trailing != null) Spacer(Modifier.width(6.dp))
+            }
             if (trailing != null) HeroChip(trailing)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(score, fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = Q.white)
-            Text("  $letter", fontSize = 20.sp, lineHeight = 26.sp, color = Q.white, modifier = Modifier.padding(bottom = 6.dp))
+            Text(
+                score,
+                fontFamily = GeistMono,
+                fontSize = 38.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.Bold,
+                color = cs.onPrimary,
+            )
+            Text(
+                "  $letter",
+                style = MaterialTheme.typography.headlineSmall,
+                color = cs.onPrimary,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(note, fontSize = 12.sp, lineHeight = 17.sp, color = Q.raised)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.primaryContainer,
+        )
+        Spacer(Modifier.height(16.dp))
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .background(Q.heroTrack, RoundedCornerShape(3.dp)),
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Q.heroTrack),
         ) {
             if (animated > 0f) {
                 Box(
                     Modifier
                         .fillMaxWidth(animated)
                         .fillMaxHeight()
-                        .background(QBrush.heroBar, RoundedCornerShape(3.dp)),
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(QBrush.heroBar),
                 )
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(8.dp))
         Row {
-            Text(left, fontSize = 11.sp, lineHeight = 15.sp, color = Q.raised, modifier = Modifier.weight(1f))
-            Text(right, fontFamily = GeistMono, fontSize = 11.sp, lineHeight = 15.sp, color = Q.white)
+            Text(
+                left,
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.primaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                right,
+                fontFamily = GeistMono,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = cs.onPrimary,
+            )
         }
     }
 }
@@ -320,36 +526,58 @@ fun HeroScoreCard(
 private fun HeroChip(text: String) {
     Box(
         Modifier
-            .background(Q.heroChip, RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(999.dp))
+            .background(Q.heroChip)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, fontSize = 11.sp, lineHeight = 14.sp, color = Q.white, maxLines = 1)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimary,
+            maxLines = 1,
+        )
     }
 }
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
+    val cs = MaterialTheme.colorScheme
+    OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(44.dp),
-        shape = RoundedCornerShape(6.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Q.raised, contentColor = Q.text),
-        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, cs.outline),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = cs.surface,
+            contentColor = cs.primary,
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        Text(text, fontSize = 14.sp)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
-fun TextAction(text: String, onClick: () -> Unit, color: androidx.compose.ui.graphics.Color = Q.ink) {
+fun TextAction(
+    text: String,
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
     Text(
-        text,
-        fontSize = 13.sp,
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
         color = color,
         modifier = Modifier
+            .clip(MaterialTheme.shapes.small)
             .clickable { onClick() }
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
     )
 }
 
@@ -363,66 +591,117 @@ fun QField(
     error: String? = null,
     helper: String? = null,
 ) {
+    val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
-        Spacer(Modifier.height(6.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .background(Q.surface, RoundedCornerShape(6.dp))
-                .border(1.dp, if (error != null) Q.negative else Q.control, RoundedCornerShape(6.dp))
-                .padding(horizontal = 12.dp, vertical = 14.dp),
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                decorationBox = { inner ->
-                    if (value.isEmpty()) {
-                        Text(placeholder, fontSize = 14.sp, color = Q.faint)
-                    }
-                    inner()
-                },
-            )
-        }
-        if (error != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(error, fontSize = 12.sp, color = Q.negative)
-        } else if (helper != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(helper, fontSize = 12.sp, color = Q.muted)
-        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            placeholder = if (placeholder.isNotEmpty()) {
+                { Text(placeholder, color = cs.onSurfaceVariant.copy(alpha = 0.7f)) }
+            } else null,
+            singleLine = true,
+            isError = error != null,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            shape = MaterialTheme.shapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = cs.surface,
+                unfocusedContainerColor = cs.surface,
+                focusedBorderColor = cs.primary,
+                unfocusedBorderColor = cs.outline,
+                errorBorderColor = cs.error,
+                focusedLabelColor = cs.primary,
+                unfocusedLabelColor = cs.onSurfaceVariant,
+                cursorColor = cs.primary,
+            ),
+            supportingText = when {
+                error != null -> {
+                    { Text(error, style = MaterialTheme.typography.bodySmall, color = cs.error) }
+                }
+                helper != null -> {
+                    { Text(helper, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
+                }
+                else -> null
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 @Composable
 fun EmptyFrame(text: String) {
+    val cs = MaterialTheme.colorScheme
+    val strokeColor = cs.outline
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 64.dp)
             .drawBehind {
                 drawRoundRect(
-                    color = Q.control,
+                    color = strokeColor,
                     style = Stroke(
                         width = 1.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
                     ),
-                    cornerRadius = CornerRadius(8.dp.toPx()),
+                    cornerRadius = CornerRadius(12.dp.toPx()),
                 )
-            },
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 13.sp, color = Q.muted)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+fun EmptyStateCard(
+    title: String,
+    description: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val cs = MaterialTheme.colorScheme
+    QCard(padding = 24) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = cs.outline,
+                modifier = Modifier.size(44.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = cs.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = cs.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(16.dp))
+                SecondaryButton(text = actionLabel, onClick = onAction)
+            }
+        }
     }
 }
 
 @Composable
 fun UnderlineTabs(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
             options.forEach { option ->
@@ -434,24 +713,30 @@ fun UnderlineTabs(options: List<String>, selected: String, onSelect: (String) ->
                 ) {
                     Text(
                         option,
-                        fontSize = 13.sp,
-                        color = if (active) Q.ink else Q.muted,
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) cs.primary else cs.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp),
                     )
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(2.dp)
-                            .background(if (active) Q.ink else Q.ground),
+                            .height(2.5.dp)
+                            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                            .background(if (active) cs.primary else Color.Transparent),
                     )
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Q.rule))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(cs.outlineVariant),
+        )
     }
 }
 
-/** Horizontal filter chips. Avoids the full-width dropdown with dead space. */
+/** Horizontal filter chips dengan target sentuh nyaman dan kontras M3. */
 @Composable
 fun FilterChips(
     options: List<String>,
@@ -459,28 +744,30 @@ fun FilterChips(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
             val active = option == selected
             Box(
                 Modifier
-                    .height(34.dp)
-                    .background(if (active) Q.ink else Q.surface, RoundedCornerShape(17.dp))
-                    .border(1.dp, if (active) Q.ink else Q.control, RoundedCornerShape(17.dp))
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (active) cs.primary else cs.surface)
+                    .border(1.dp, if (active) cs.primary else cs.outlineVariant, RoundedCornerShape(999.dp))
                     .clickable { onSelect(option) }
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     option,
-                    fontSize = 12.sp,
-                    color = if (active) Q.white else Q.text,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (active) cs.onPrimary else cs.onSurface,
                     maxLines = 1,
                 )
             }
@@ -490,16 +777,26 @@ fun FilterChips(
 
 @Composable
 fun KeyValueRow(label: String, value: String, mono: Boolean = true) {
+    val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 32.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 36.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
         Text(
             value,
-            fontSize = 13.sp,
-            color = Q.text,
-            fontFamily = if (mono) GeistMono else FontFamily.Default,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = if (mono) GeistMono else FontFamily.Default,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = cs.onSurface,
         )
     }
 }
@@ -513,26 +810,31 @@ fun QConfirmDialog(
     onDismiss: () -> Unit,
     danger: Boolean = false,
 ) {
+    val cs = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Q.surface,
-        shape = RoundedCornerShape(12.dp),
-        title = { Text(title, fontSize = 16.sp, color = Q.text) },
-        text = { Text(body, fontSize = 14.sp, lineHeight = 20.sp, color = Q.muted) },
+        containerColor = cs.surface,
+        shape = MaterialTheme.shapes.large,
+        title = { Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface) },
+        text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(confirm, fontSize = 14.sp, color = if (danger) Q.negative else Q.ink)
+                Text(
+                    confirm,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (danger) cs.error else cs.primary,
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal", fontSize = 14.sp, color = Q.muted)
+                Text("Batal", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
             }
         },
     )
 }
 
-/** Search input shared by every list screen. */
+/** Search input seragam dengan ikon Icons.Rounded.Search dan bentuk M3. */
 @Composable
 fun QSearchField(
     value: String,
@@ -540,27 +842,33 @@ fun QSearchField(
     placeholder: String = "Cari",
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .background(Q.surface, RoundedCornerShape(8.dp))
-            .border(1.dp, Q.control, RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 13.dp),
-    ) {
-        if (value.isEmpty()) Text(placeholder, fontSize = 14.sp, color = Q.faint)
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = Q.text),
-            cursorBrush = SolidColor(Q.ink),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    val cs = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder, color = cs.onSurfaceVariant) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = cs.surface,
+            unfocusedContainerColor = cs.surface,
+            focusedBorderColor = cs.primary,
+            unfocusedBorderColor = cs.outlineVariant,
+            cursorColor = cs.primary,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
-/** Radial progress for mastery-type data. Reads at a glance next to a linear track. */
+/** Radial progress untuk indikator capaian hafalan / presensi. */
 @Composable
 fun ProgressRing(
     ratio: Float,
@@ -569,23 +877,28 @@ fun ProgressRing(
     size: Int = 64,
     modifier: Modifier = Modifier,
 ) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
+    val clamped = ratio.coerceIn(0f, 1f)
     val animated by animateFloatAsState(
-        targetValue = ratio.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 750),
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = 700),
         label = "progress-ring",
     )
+    val trackColor = cs.surfaceVariant
+    val arcColor = if (clamped >= 1f) cs.tertiary else ext.progressFill.container
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = this.size.minDimension * 0.10f
+            val stroke = this.size.minDimension * 0.11f
             val diameter = this.size.minDimension - stroke
             drawCircle(
-                color = Q.raised,
+                color = trackColor,
                 radius = diameter / 2,
                 style = Stroke(stroke),
             )
             if (animated > 0f) {
                 drawArc(
-                    color = Q.data,
+                    color = arcColor,
                     startAngle = -90f,
                     sweepAngle = 360f * animated,
                     useCenter = false,
@@ -596,9 +909,20 @@ fun ProgressRing(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, fontFamily = GeistMono, fontSize = (size * 0.24f).sp, color = Q.text)
+            Text(
+                label,
+                fontFamily = GeistMono,
+                fontSize = (size * 0.24f).sp,
+                fontWeight = FontWeight.Bold,
+                color = cs.onSurface,
+            )
             if (sublabel != null) {
-                Text(sublabel, fontSize = (size * 0.15f).sp, color = Q.muted, maxLines = 1)
+                Text(
+                    sublabel,
+                    fontSize = (size * 0.15f).sp,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

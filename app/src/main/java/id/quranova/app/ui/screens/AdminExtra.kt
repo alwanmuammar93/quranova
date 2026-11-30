@@ -51,6 +51,7 @@ import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.theme.Geist
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.Q
+import id.quranova.app.ui.theme.QuranTextStyles
 
 @Composable
 fun AdminAccountsScreen() {
@@ -178,7 +179,7 @@ private fun AddAccountDialog(
         (!needsGender || genderLabel.isNotBlank())
 
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah akun", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))
@@ -409,7 +410,7 @@ private fun AddClassDialog(
         !duplicate && selectedDosen != null
 
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah kelas", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(12.dp))
@@ -485,7 +486,7 @@ fun AdminSurahScreen() {
                         Spacer(Modifier.height(2.dp))
                         Text("${surah.ayah} ayat", fontSize = 11.sp, color = Q.muted)
                     }
-                    Text(surah.arabic, fontSize = 17.sp, color = Q.text)
+                    Text(surah.arabic, style = QuranTextStyles.arabicSurahCompact, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

@@ -21,9 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -459,10 +460,10 @@ private fun DosenGradeSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rekap nilai", fontSize = 14.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Tutup", tint = Q.ink, modifier = Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Rekap nilai", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 }
                 Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
@@ -743,7 +744,7 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
     val valid = question.trim().isNotEmpty()
 
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah soal", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(12.dp))
@@ -781,7 +782,7 @@ private fun CreateQuizDialog(activeCount: Int, onClose: () -> Unit, onSave: (Qui
     val valid = title.trim().isNotEmpty() && (duration.toIntOrNull() ?: 0) > 0
 
     Dialog(onDismissRequest = onClose) {
-        Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Buat kuis", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(4.dp))

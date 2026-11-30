@@ -375,7 +375,7 @@ private fun AddNimDialog(
     val valid = nim.length == 8 && nim.all { it.isDigit() } && name.isNotBlank() && !duplicate && classCode.isNotBlank()
 
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
-        androidx.compose.material3.Surface(color = Q.surface, shape = RoundedCornerShape(12.dp)) {
+        androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
                 Text("Tambah NIM whitelist", fontSize = 16.sp, color = Q.text)
                 Spacer(Modifier.height(12.dp))
