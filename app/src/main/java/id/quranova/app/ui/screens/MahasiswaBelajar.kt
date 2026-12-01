@@ -283,6 +283,7 @@ fun MahasiswaHafalanScreen() {
     var tab by remember { mutableStateOf("Semua") }
     var query by remember { mutableStateOf("") }
     var surahToSetor by remember { mutableStateOf<Surah?>(null) }
+    var surahDetail by remember { mutableStateOf<Surah?>(null) }
     var uploading by remember { mutableStateOf(false) }
     val remaining = 25 - p.surahPassed
     val passedNumbers = Sample.memorizations
@@ -293,18 +294,17 @@ fun MahasiswaHafalanScreen() {
     val next = Sample.surahs.sortedBy { it.number }
         .firstOrNull { it.number !in passedNumbers && it.number != pendingReview?.surah }
     val surahByNumber = Sample.surahs.associateBy { it.number }
+    val memByNumber = Sample.memorizations.associateBy { it.surah }
 
     // Satu setoran aktif saja: database menolak setoran baru saat masih ada yang menunggu review.
     fun pilihSurah(number: Int) {
-        val status = Sample.memorizations.firstOrNull { it.surah == number }?.status
+        val status = memByNumber[number]?.status
+        val surah = surahByNumber[number] ?: return
         when {
-            status == MemorizationStatus.LULUS ->
-                Toast.makeText(context, "Surah ini sudah lulus.", Toast.LENGTH_SHORT).show()
-            status == MemorizationStatus.MENUNGGU_REVIEW ->
-                Toast.makeText(context, "Surah ini masih menunggu review Pementor.", Toast.LENGTH_SHORT).show()
-            pendingReview != null ->
-                Toast.makeText(context, "Selesaikan setoran yang menunggu review dulu.", Toast.LENGTH_SHORT).show()
-            else -> surahByNumber[number]?.let { surahToSetor = it }
+            status == MemorizationStatus.LULUS -> surahDetail = surah
+            status == MemorizationStatus.MENUNGGU_REVIEW -> surahDetail = surah
+            pendingReview != null -> surahDetail = surah
+            else -> surahToSetor = surah
         }
     }
 
@@ -465,9 +465,19 @@ fun MahasiswaHafalanScreen() {
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
+    surahDetail?.let { target ->
+        SurahDetailDialog(
+            surah = target,
+            memorization = memByNumber[target.number],
+            hasOtherPending = pendingReview != null && pendingReview.surah != target.number,
+            onClose = { surahDetail = null },
+        )
+    }
+
     surahToSetor?.let { target ->
         SetoranDialog(
             surah = target,
+            memorization = memByNumber[target.number],
             busy = uploading,
             onClose = { if (!uploading) surahToSetor = null },
             onSubmit = { bytes, fileName, mime ->
@@ -500,8 +510,107 @@ fun MahasiswaHafalanScreen() {
 }
 
 @Composable
+private fun SurahDetailDialog(
+    surah: id.quranova.app.data.Surah,
+    memorization: id.quranova.app.data.Memorization?,
+    hasOtherPending: Boolean,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    Sheet(onClose = onClose) {
+        val cs = MaterialTheme.colorScheme
+        val ext = LocalExtendedColors.current
+        val status = memorization?.status ?: MemorizationStatus.BELUM_SETOR
+        val statusPair = when (status) {
+            MemorizationStatus.LULUS -> ext.hafalanLulus
+            MemorizationStatus.MENUNGGU_REVIEW -> ext.hafalanReview
+            MemorizationStatus.PERLU_PERBAIKAN -> ext.hafalanRevisi
+            MemorizationStatus.BELUM_SETOR -> ext.hafalanBelum
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Surah ke-${surah.number} · ${surah.ayah} ayat",
+                style = MaterialTheme.typography.labelMedium,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                Modifier
+                    .background(statusPair.container, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(status.label, style = MaterialTheme.typography.labelSmall, color = statusPair.onContainer)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(surah.latin, style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
+        Spacer(Modifier.height(6.dp))
+        Text(surah.arabic, style = QuranTextStyles.arabicSurahTitle, color = cs.onSurface)
+
+        if (memorization?.score != null) {
+            Spacer(Modifier.height(14.dp))
+            QCard(padding = 14) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Nilai setoran", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    Text(fmtScore(memorization.score), fontFamily = GeistMono, fontSize = 20.sp, color = cs.onSurface)
+                }
+            }
+        }
+
+        if (!memorization?.note.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            val isRevision = status == MemorizationStatus.PERLU_PERBAIKAN
+            val noteBg = if (isRevision) ext.hafalanRevisi.container else cs.surfaceVariant
+            val noteFg = if (isRevision) ext.hafalanRevisi.onContainer else cs.onSurface
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(noteBg, MaterialTheme.shapes.medium)
+                    .padding(14.dp),
+            ) {
+                Text(
+                    if (isRevision) "Keterangan perbaikan Pementor" else "Catatan Pementor",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = noteFg,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    memorization!!.note!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = noteFg,
+                )
+            }
+        }
+
+        if (hasOtherPending && status != MemorizationStatus.LULUS && status != MemorizationStatus.MENUNGGU_REVIEW) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Selesaikan setoran yang sedang menunggu review Pementor terlebih dahulu sebelum menyetor surah ini.",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
+        }
+
+        if (memorization?.videoUrl != null) {
+            Spacer(Modifier.height(14.dp))
+            PrimaryButton("Putar video setoran", onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(memorization.videoUrl)))
+                }.onFailure {
+                    Toast.makeText(context, "Tidak ada aplikasi pemutar", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+
+        Spacer(Modifier.height(16.dp))
+        SecondaryButton("Tutup", onClick = onClose)
+    }
+}
+
+@Composable
 private fun SetoranDialog(
     surah: id.quranova.app.data.Surah,
+    memorization: id.quranova.app.data.Memorization? = null,
     busy: Boolean,
     onClose: () -> Unit,
     onSubmit: (ByteArray, String, String) -> Unit,
@@ -560,6 +669,41 @@ private fun SetoranDialog(
         Text("${surah.latin} · ${surah.ayah} ayat", style = MaterialTheme.typography.headlineSmall, color = cs.onSurface)
         Spacer(Modifier.height(6.dp))
         Text(surah.arabic, style = QuranTextStyles.arabicSurahTitle, color = cs.onSurface)
+        if (!memorization?.note.isNullOrBlank()) {
+            Spacer(Modifier.height(14.dp))
+            val isRevision = memorization?.status == MemorizationStatus.PERLU_PERBAIKAN
+            val noteBg = if (isRevision) ext.hafalanRevisi.container else cs.surfaceVariant
+            val noteFg = if (isRevision) ext.hafalanRevisi.onContainer else cs.onSurface
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(noteBg, MaterialTheme.shapes.medium)
+                    .padding(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (isRevision) "Keterangan perbaikan Pementor" else "Catatan Pementor",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = noteFg,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (memorization?.score != null) {
+                        Text(
+                            "Nilai ${fmtScore(memorization.score)}",
+                            fontFamily = GeistMono,
+                            fontSize = 11.sp,
+                            color = noteFg,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    memorization!!.note!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = noteFg,
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
         Text(
             "Rekam bacaanmu atau unggah video yang sudah ada. Video langsung dikirim ke Pementor untuk dinilai.",

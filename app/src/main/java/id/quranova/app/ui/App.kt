@@ -221,8 +221,8 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                     if (Live.syncing) {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxSize(),
-                            color = cs.secondary,
-                            trackColor = cs.primaryContainer,
+                            color = cs.primary,
+                            trackColor = cs.surfaceVariant,
                         )
                     }
                 }

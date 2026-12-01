@@ -64,8 +64,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.quranova.app.data.Gender
 import id.quranova.app.ui.theme.GeistMono
+import id.quranova.app.ui.theme.HeroChipBg
+import id.quranova.app.ui.theme.HeroOnDarkPrimary
+import id.quranova.app.ui.theme.HeroOnDarkSecondary
+import id.quranova.app.ui.theme.HeroTrackBg
 import id.quranova.app.ui.theme.LocalExtendedColors
-import id.quranova.app.ui.theme.Q
 import id.quranova.app.ui.theme.QBrush
 import java.util.Locale
 
@@ -483,6 +486,7 @@ fun HeroScoreCard(
             .fillMaxWidth()
             .clip(shape)
             .background(QBrush.hero)
+            .border(1.dp, cs.outlineVariant.copy(alpha = 0.6f), shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(18.dp),
     ) {
@@ -490,7 +494,7 @@ fun HeroScoreCard(
             Text(
                 label,
                 style = MaterialTheme.typography.bodySmall,
-                color = cs.primaryContainer,
+                color = HeroOnDarkSecondary,
                 modifier = Modifier.weight(1f),
             )
             if (pill != null) {
@@ -507,12 +511,12 @@ fun HeroScoreCard(
                 fontSize = 38.sp,
                 lineHeight = 42.sp,
                 fontWeight = FontWeight.Bold,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
             )
             Text(
                 "  $letter",
                 style = MaterialTheme.typography.headlineSmall,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
         }
@@ -520,7 +524,7 @@ fun HeroScoreCard(
         Text(
             note,
             style = MaterialTheme.typography.bodySmall,
-            color = cs.primaryContainer,
+            color = HeroOnDarkSecondary,
         )
         Spacer(Modifier.height(16.dp))
         Box(
@@ -528,7 +532,7 @@ fun HeroScoreCard(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Q.heroTrack),
+                .background(HeroTrackBg),
         ) {
             if (animated > 0f) {
                 Box(
@@ -545,7 +549,7 @@ fun HeroScoreCard(
             Text(
                 left,
                 style = MaterialTheme.typography.labelSmall,
-                color = cs.primaryContainer,
+                color = HeroOnDarkSecondary,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -553,7 +557,7 @@ fun HeroScoreCard(
                 fontFamily = GeistMono,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
             )
         }
     }
@@ -564,13 +568,13 @@ private fun HeroChip(text: String) {
     Box(
         Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Q.heroChip)
+            .background(HeroChipBg)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = HeroOnDarkPrimary,
             maxLines = 1,
         )
     }

@@ -33,8 +33,18 @@ val OnErrorContainerLight = Color(0xFF991B1B)
 
 // Dark Mode Core
 val DarkSurfaceVariant = Color(0xFF163858)
+val DarkSecondary = Color(0xFF6BA3C7)
+val DarkEmeraldTertiary = Color(0xFF34D399)
+val DarkOutline = Color(0xFF426D8A)
+val DarkOutlineVariant = Color(0xFF244966)
 val DarkError = Color(0xFFF87171)
 val DarkOnError = Color(0xFF450A0A)
+
+// Hero Card Always-On-Dark Foreground Tokens (agar kontras tetap tinggi di Light & Dark Mode)
+val HeroOnDarkPrimary = Color(0xFFFFFFFF)
+val HeroOnDarkSecondary = Color(0xFFCDE0EE)
+val HeroChipBg = Color(0x2EFFFFFF)
+val HeroTrackBg = Color(0x3DFFFFFF)
 
 // -----------------------------------------------------------------------------
 // Domain Semantic Tokens (DESIGN.md Section 3B — LocalExtendedColors)
