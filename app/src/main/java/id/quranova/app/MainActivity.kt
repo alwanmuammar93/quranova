@@ -20,17 +20,17 @@ import id.quranova.app.data.Profile
 import id.quranova.app.data.Sync
 import id.quranova.app.ui.QuranovaApp
 import id.quranova.app.ui.screens.LoginScreen
-import id.quranova.app.ui.theme.Q
+import id.quranova.app.ui.theme.QTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
+            statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
             ),
-            navigationBarStyle = SystemBarStyle.light(
+            navigationBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
             ),
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
             val signedIn = profile
             when {
-                checking -> Box(Modifier.fillMaxSize().background(Q.ground))
+                checking -> QTheme { Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) }
                 signedIn != null -> QuranovaApp(startRole = signedIn.role.name)
                 demo -> QuranovaApp(startRole = launchRole ?: "MAHASISWA", startScreen = launchScreen)
                 else -> LoginScreen(

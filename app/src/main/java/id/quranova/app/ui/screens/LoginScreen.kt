@@ -117,7 +117,7 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
                     border = BorderStroke(1.dp, cs.outlineVariant),
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.logo_quranova),
+                        painter = painterResource(id = R.drawable.logo_quranova_full),
                         contentDescription = "Logo QURANOVA",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

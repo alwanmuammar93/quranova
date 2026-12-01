@@ -105,7 +105,7 @@ fun DosenOverviewScreen(
             if (locked > 0) " $locked nilai A tertahan syarat hafalan/mentoring." else "",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -116,9 +116,9 @@ fun DosenOverviewScreen(
     QCard(padding = 0) {
         Row(Modifier.fillMaxWidth()) {
             MiniStat("Rata-rata", fmt1(avg), Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("Hadir", "${fmtScore(list.map { it.attendancePct }.average())}%", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("Hafalan", "${fmtScore(list.map { it.hafalanPct }.average())}%", Modifier.weight(1f))
         }
     }
@@ -127,7 +127,7 @@ fun DosenOverviewScreen(
         "Kontribusi 20% ke nilai mata kuliah Agama: rata-rata ${fmt1(avg * 0.2)} dari ${fmt1(avg)}.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     SectionHead("Sebaran nilai rekomendasi")
@@ -138,7 +138,7 @@ fun DosenOverviewScreen(
             "Huruf dihitung dari bobot v1 (15/20/20/30/15). A hanya jika ≥20 surah dan mentoring di atas C.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.faint,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
@@ -148,13 +148,13 @@ fun DosenOverviewScreen(
         QCard(modifier = Modifier.padding(bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(group.name, fontSize = 16.sp, color = Q.text)
+                    Text(group.name, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text("${group.mentor} · PJ ${group.pj}", fontSize = 12.sp, color = Q.muted)
+                    Text("${group.mentor} · PJ ${group.pj}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(fmt1(members.map { it.recommended(w) }.average()), fontFamily = GeistMono, fontSize = 16.sp, color = Q.text)
-                    Text("${members.size} mahasiswa", fontSize = 11.sp, color = Q.muted)
+                    Text(fmt1(members.map { it.recommended(w) }.average()), fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                    Text("${members.size} mahasiswa", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -181,9 +181,9 @@ fun DosenOverviewScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(quiz.title, fontSize = 14.sp, color = Q.text)
+                    Text(quiz.title, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text("${quiz.window} · ${quiz.questions.size} soal", fontSize = 11.sp, color = Q.muted)
+                    Text("${quiz.window} · ${quiz.questions.size} soal", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 StatusPill(if (quiz.done) "Selesai" else "Terjadwal", if (quiz.done) Tone.POSITIVE else Tone.NEUTRAL)
             }
@@ -195,9 +195,9 @@ fun DosenOverviewScreen(
 private fun MentorActivity(name: String, activity: String, group: String, tone: Tone, pill: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 13.sp, color = Q.text)
+            Text(name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(2.dp))
-            Text("$group · $activity", fontSize = 11.sp, color = Q.muted)
+            Text("$group · $activity", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
         StatusPill(pill, tone)
     }
@@ -239,22 +239,22 @@ fun DosenNilaiScreen(classShort: String) {
             "Kontribusi 20% ke Agama dihitung dari nilai akhir.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(14.dp))
     if (all.isEmpty()) {
         QCard {
-            Text("Belum ada mahasiswa pada kelas ini.", fontSize = 13.sp, color = Q.muted)
+            Text("Belum ada mahasiswa pada kelas ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
         QCard(padding = 0) {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Rata-rata", fmt1(avg), Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Tertinggi", fmt1(all.maxOf { it.recommended(w) }), Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Terendah", fmt1(all.minOf { it.recommended(w) }), Modifier.weight(1f))
             }
         }
@@ -268,7 +268,7 @@ fun DosenNilaiScreen(classShort: String) {
             }
             .filter { it.second > 0 }
         if (dist.isEmpty()) {
-            Text("Belum ada nilai pada filter ini.", fontSize = 13.sp, color = Q.muted)
+            Text("Belum ada nilai pada filter ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             DistributionBars(dist)
         }
@@ -295,7 +295,7 @@ fun DosenNilaiScreen(classShort: String) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(p.student.name, fontSize = 13.sp, color = Q.text, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                            Text(p.student.name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                             if (score >= 85 && letter != "A") {
                                 Spacer(Modifier.width(6.dp))
                                 StatusPill("A terkunci", Tone.WARNING)
@@ -305,21 +305,21 @@ fun DosenNilaiScreen(classShort: String) {
                         Text(
                             "${p.student.nim} · ${p.hadir}/${p.meetingsHeld} hadir · ${p.surahPassed}/25 surah",
                             fontSize = 10.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(6.dp))
-                    Text(letter, fontSize = 12.sp, color = if (score < 60) Q.negative else Q.text, modifier = Modifier.width(22.dp))
+                    Text(letter, fontSize = 12.sp, color = if (score < 60) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(22.dp))
                     Spacer(Modifier.width(4.dp))
                     StatusPill(if (p.student.id.toLongOrNull() in approved) "Sah" else "Draf", if (p.student.id.toLongOrNull() in approved) Tone.POSITIVE else Tone.NEUTRAL)
                 }
             }
             if (list.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Tidak ada mahasiswa pada filter ini.", fontSize = 13.sp, color = Q.muted)
+                    Text("Tidak ada mahasiswa pada filter ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -336,7 +336,7 @@ fun DosenNilaiScreen(classShort: String) {
         "Pengesahan menetapkan nilai akhir dan kontribusi 20% ke SIAKAD. Setelah sah, nilai tidak dapat diubah Pementor.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     openStudent?.let { p ->
@@ -452,7 +452,7 @@ private fun DosenGradeSheet(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -466,13 +466,13 @@ private fun DosenGradeSheet(
                         Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 }
-                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = Q.muted)
+                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = Q.text)
-                    Text("  $letter", fontSize = 20.sp, color = Q.text, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                    Text("  $letter", fontSize = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 6.dp))
                     Spacer(Modifier.weight(1f))
                     StatusPill(if (isApproved) "Sah" else "Draf", if (isApproved) Tone.POSITIVE else Tone.NEUTRAL)
                 }
@@ -508,7 +508,7 @@ private fun DosenGradeSheet(
                         if (unmet.isEmpty()) "Seluruh syarat terpenuhi." else "Belum terpenuhi: ${unmet.joinToString(", ")}.",
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
-                        color = Q.text,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 SectionHead("Catatan uji")
@@ -533,7 +533,7 @@ private fun DosenGradeSheet(
                 } else {
                     PrimaryButton("Sahkan nilai", onClick = onApprove)
                     Spacer(Modifier.height(8.dp))
-                    Text("Pengesahan atas nama ${Sample.dosen.name}.", fontSize = 11.sp, color = Q.faint)
+                    Text("Pengesahan atas nama ${Sample.dosen.name}.", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -549,21 +549,21 @@ private fun DosenNoteField(
     placeholder: String,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 76.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 10.dp),
         ) {
-            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, lineHeight = 19.sp, color = Q.faint)
+            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -573,8 +573,8 @@ private fun DosenNoteField(
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
-        Text(value, fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+        Text(label, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -603,7 +603,7 @@ fun DosenBankSoalScreen(classShort: String) {
         },
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -619,9 +619,9 @@ fun DosenBankSoalScreen(classShort: String) {
                 if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(quiz.title, fontSize = 14.sp, color = Q.text)
+                        Text(quiz.title, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("${quiz.window} · ${quiz.durationMin} menit · satu kali", fontSize = 11.sp, color = Q.muted)
+                        Text("${quiz.window} · ${quiz.durationMin} menit · satu kali", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     StatusPill(if (quiz.done) "Selesai" else "Terjadwal", if (quiz.done) Tone.POSITIVE else Tone.NEUTRAL)
                 }
@@ -645,13 +645,13 @@ fun DosenBankSoalScreen(classShort: String) {
                 if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(item.topic, fontSize = 11.sp, color = Q.muted)
+                        Text(item.topic, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(3.dp))
-                        Text(item.question, fontSize = 13.sp, lineHeight = 18.sp, color = Q.text)
+                        Text(item.question, fontSize = 13.sp, lineHeight = 18.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Kunci ${item.answer}", fontFamily = GeistMono, fontSize = 11.sp, color = Q.text)
+                        Text("Kunci ${item.answer}", fontFamily = GeistMono, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         StatusPill(if (item.active) "Aktif" else "Nonaktif", if (item.active) Tone.NEUTRAL else Tone.NEGATIVE)
                     }
@@ -659,7 +659,7 @@ fun DosenBankSoalScreen(classShort: String) {
             }
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Belum ada soal pada topik ini.", fontSize = 13.sp, color = Q.muted)
+                    Text("Belum ada soal pada topik ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -669,7 +669,7 @@ fun DosenBankSoalScreen(classShort: String) {
         "Soal nonaktif tidak dipakai saat menyusun kuis baru.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addQuestion) {
@@ -746,19 +746,19 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Tambah soal", fontSize = 16.sp, color = Q.text)
+                Text("Tambah soal", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
-                Text("Topik", fontSize = 12.sp, color = Q.muted)
+                Text("Topik", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(topicOptions, topic, { topic = it })
                 Spacer(Modifier.height(12.dp))
                 QField("Pertanyaan", question, { question = it }, "Tulis pertanyaan pilihan ganda…")
                 Spacer(Modifier.height(12.dp))
-                Text("Kunci jawaban", fontSize = 12.sp, color = Q.muted)
+                Text("Kunci jawaban", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(listOf("A", "B", "C", "D"), answer, { answer = it })
                 Spacer(Modifier.height(12.dp))
-                Text("Status", fontSize = 12.sp, color = Q.muted)
+                Text("Status", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(listOf("Aktif", "Nonaktif"), if (active) "Aktif" else "Nonaktif", { active = it == "Aktif" })
                 Spacer(Modifier.height(16.dp))
@@ -784,9 +784,9 @@ private fun CreateQuizDialog(activeCount: Int, onClose: () -> Unit, onSave: (Qui
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Buat kuis", fontSize = 16.sp, color = Q.text)
+                Text("Buat kuis", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Kuis memakai $activeCount soal aktif dan dikoreksi otomatis.", fontSize = 12.sp, lineHeight = 17.sp, color = Q.muted)
+                Text("Kuis memakai $activeCount soal aktif dan dikoreksi otomatis.", fontSize = 12.sp, lineHeight = 17.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 QField("Judul kuis", title, { title = it }, "Kuis Tajwid — Hukum Nun Sukun")
                 Spacer(Modifier.height(10.dp))

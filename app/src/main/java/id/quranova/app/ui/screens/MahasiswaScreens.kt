@@ -19,7 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DateRange
+import id.quranova.app.ui.components.CardHeader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,8 +90,7 @@ fun MahasiswaBerandaScreen(
 
     Spacer(Modifier.height(14.dp))
     QCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Jadwal bimbingan", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+        CardHeader(Icons.Rounded.DateRange, "Jadwal bimbingan") {
             GenderBadge(Sample.demoStudent.gender)
             if (bookedSlot != null) {
                 Spacer(Modifier.width(6.dp))
@@ -119,8 +121,7 @@ fun MahasiswaBerandaScreen(
     Spacer(Modifier.height(14.dp))
     if (nextTask != null) {
         QCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tugas terdekat", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            CardHeader(Icons.AutoMirrored.Rounded.List, "Tugas terdekat") {
                 StatusPill(nextTask.dueNote, Tone.WARNING)
             }
             Spacer(Modifier.height(8.dp))

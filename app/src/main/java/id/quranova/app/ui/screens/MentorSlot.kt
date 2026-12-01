@@ -80,17 +80,17 @@ fun MentorSlotScreen(groupName: String) {
         "Publikasikan maksimal tiga slot per pekan. Slot yang terbit langsung muncul di War Booking PJ kelas.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(14.dp))
     QCard {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("$published", fontFamily = GeistMono, fontSize = 28.sp, lineHeight = 32.sp, color = Q.text)
-            Text("  dari $MAX_SLOTS slot terbit", fontSize = 13.sp, color = Q.muted, modifier = Modifier.padding(bottom = 4.dp))
+            Text("$published", fontFamily = GeistMono, fontSize = 28.sp, lineHeight = 32.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+            Text("  dari $MAX_SLOTS slot terbit", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
             Spacer(Modifier.weight(1f))
-            Text("$subuhCount subuh", fontFamily = GeistMono, fontSize = 12.sp, color = Q.muted, modifier = Modifier.padding(bottom = 4.dp))
+            Text("$subuhCount subuh", fontFamily = GeistMono, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -98,7 +98,7 @@ fun MentorSlotScreen(groupName: String) {
             else "Sisa ${MAX_SLOTS - weekCount} slot lagi bisa ditambahkan pekan ini.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.faint,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
@@ -109,7 +109,7 @@ fun MentorSlotScreen(groupName: String) {
                 "Belum ada slot. Tambahkan waktu kosong agar PJ kelas dapat memesan.",
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
-                color = Q.muted,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -118,17 +118,17 @@ fun MentorSlotScreen(groupName: String) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(slot.day, fontSize = 11.sp, color = Q.muted)
+                        Text(slot.day, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(8.dp))
                         if (slot.subuh) StatusPill("Subuh", Tone.DATA)
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(slot.date, fontSize = 16.sp, color = Q.text)
+                    Text(slot.date, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text(slot.time, fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+                    Text(slot.time, fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     if (slot.takenBy != null) {
                         Spacer(Modifier.height(4.dp))
-                        Text("Dipesan ${slot.takenBy}", fontSize = 11.sp, color = Q.muted)
+                        Text("Dipesan ${slot.takenBy}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.width(10.dp))
@@ -167,9 +167,9 @@ fun MentorSlotScreen(groupName: String) {
                         },
                     )
                     Spacer(Modifier.weight(1f))
-                    TextAction("Hapus", onClick = { if (!busy) deleteSlot = slot }, color = Q.negative)
+                    TextAction("Hapus", onClick = { if (!busy) deleteSlot = slot }, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 } else {
-                    Text("Slot terkunci oleh booking PJ", fontSize = 11.sp, color = Q.faint)
+                    Text("Slot terkunci oleh booking PJ", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -183,7 +183,7 @@ fun MentorSlotScreen(groupName: String) {
             "Slot penuh ($MAX_SLOTS/$MAX_SLOTS). Hapus slot yang belum dipesan untuk mengganti jadwal.",
             fontSize = 12.sp,
             lineHeight = 17.sp,
-            color = Q.muted,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     Spacer(Modifier.height(10.dp))
@@ -191,7 +191,7 @@ fun MentorSlotScreen(groupName: String) {
         "Sesi subuh memakai rentang 04.30–06.00 sesuai kesepakatan dengan Dosen. Slot terisi tidak dapat dihapus atau ditarik.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addOpen) {
@@ -276,16 +276,16 @@ private fun AddSlotDialog(
     Dialog(onDismissRequest = onClose) {
         Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Tambah slot", fontSize = 16.sp, color = Q.text)
+                Text("Tambah slot", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Slot langsung terbit di War Booking dan hanya tampil untuk kelas yang waktunya cocok.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(14.dp))
-                Text("Tanggal", fontSize = 12.sp, color = Q.muted)
+                Text("Tanggal", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(
                     options = dates.map { fmtDate(it.toString()) },
@@ -295,7 +295,7 @@ private fun AddSlotDialog(
                     },
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Jam", fontSize = 12.sp, color = Q.muted)
+                Text("Jam", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(
                     options = labels,

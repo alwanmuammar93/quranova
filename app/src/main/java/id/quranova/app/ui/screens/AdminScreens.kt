@@ -72,7 +72,7 @@ fun AdminOverviewScreen(
             if (restored) "Data dipulihkan dari backup 17 Nov 2026." else "Backup terakhir 17 Nov 2026, 02.00.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -81,17 +81,17 @@ fun AdminOverviewScreen(
         Column {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Kelas aktif", "${Sample.classes.size}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Mahasiswa", "${whitelist.count { it.registered }}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Pementor", "2", Modifier.weight(1f))
             }
             DividerLine()
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Surah wajib", "25", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Belum registrasi", "$pending", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Bobot aktif", "v1", Modifier.weight(1f))
             }
         }
@@ -109,12 +109,12 @@ fun AdminOverviewScreen(
     QCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (backupDone) "Backup selesai" else "Backup terakhir", fontSize = 13.sp, color = Q.text)
+                Text(if (backupDone) "Backup selesai" else "Backup terakhir", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     if (backupDone) "18 Nov 2026, 09.41 · 4,2 MB" else "17 Nov 2026, 02.00 · 4,1 MB",
                     fontSize = 11.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (backupDone) StatusPill("Aman", Tone.POSITIVE)
@@ -135,7 +135,7 @@ fun AdminOverviewScreen(
         "Pemulihan mengembalikan whitelist, bobot, dan bank soal. Nilai yang sudah disahkan tidak ikut berubah.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     SectionHead("Master data")
@@ -157,7 +157,7 @@ fun AdminOverviewScreen(
         "Perubahan bobot membuat versi baru. Nilai yang sudah disahkan tetap memakai versi saat pengesahan.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (restoreOpen) {
@@ -177,8 +177,8 @@ fun AdminOverviewScreen(
 @Composable
 private fun AdminRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 12.sp, color = Q.text)
+        Text(label, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -186,16 +186,16 @@ private fun AdminRow(label: String, value: String) {
 private fun BackupRow(label: String, size: String, isLatest: Boolean, onRestore: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontFamily = GeistMono, fontSize = 12.sp, color = Q.text)
+            Text(label, fontFamily = GeistMono, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(2.dp))
-            Text(size, fontSize = 11.sp, color = Q.muted)
+            Text(size, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
             isLatest -> StatusPill("Terkini", Tone.POSITIVE)
             onRestore != null -> Text(
                 "Pulihkan",
                 fontSize = 12.sp,
-                color = Q.ink,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(vertical = 6.dp, horizontal = 4.dp)
                     .clickable { onRestore() },
@@ -214,8 +214,8 @@ private fun MasterRow(label: String, meta: String, onClick: (() -> Unit)?) {
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
-        Text(meta, fontSize = 11.sp, color = Q.muted)
+        Text(label, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Text(meta, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -250,7 +250,7 @@ fun AdminWhitelistScreen() {
         "Gender pada whitelist menentukan kelompok Ikhwan atau Akhwat saat registrasi.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -258,9 +258,9 @@ fun AdminWhitelistScreen() {
     QCard(padding = 0) {
         Row(Modifier.fillMaxWidth()) {
             MiniStat("Terdaftar", "${all.count { it.registered }}", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("Belum", "$pending", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("PJ", "${all.count { it.isPj }}", Modifier.weight(1f))
         }
     }
@@ -281,7 +281,7 @@ fun AdminWhitelistScreen() {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(entry.name, fontSize = 13.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(entry.name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (entry.isPj) {
                                 Spacer(Modifier.width(6.dp))
                                 StatusPill("PJ", Tone.DATA)
@@ -292,7 +292,7 @@ fun AdminWhitelistScreen() {
                             "${entry.nim} · ${entry.classCode} · ${entry.groupName ?: entry.gender.label}",
                             fontFamily = GeistMono,
                             fontSize = 10.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -303,7 +303,7 @@ fun AdminWhitelistScreen() {
             }
             if (shown.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Tidak ada NIM yang cocok.", fontSize = 13.sp, color = Q.muted)
+                    Text("Tidak ada NIM yang cocok.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -313,7 +313,7 @@ fun AdminWhitelistScreen() {
         Text(
             "Tampilkan semua ${list.size} NIM",
             fontSize = 13.sp,
-            color = Q.ink,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable { showAll = true }.padding(vertical = 6.dp),
         )
     }
@@ -324,7 +324,7 @@ fun AdminWhitelistScreen() {
         "NIM harus 8 digit dan belum terdaftar. PJ ditetapkan Dosen di menu Kelas & PJ.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addOpen) {
@@ -377,13 +377,13 @@ private fun AddNimDialog(
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Tambah NIM whitelist", fontSize = 16.sp, color = Q.text)
+                Text("Tambah NIM whitelist", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
                 Field("NIM", nim, { nim = it.filter { c -> c.isDigit() }.take(8) }, "47124xxx", GeistMono)
                 Spacer(Modifier.height(10.dp))
                 Field("Nama lengkap", name, { name = it }, "Nama sesuai SIAKAD", Geist)
                 Spacer(Modifier.height(12.dp))
-                Text("Kelas", fontSize = 12.sp, color = Q.muted)
+                Text("Kelas", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(
                     Sample.classes.map { it.short },
@@ -396,14 +396,14 @@ private fun AddNimDialog(
                     },
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Kelompok gender", fontSize = 12.sp, color = Q.muted)
+                Text("Kelompok gender", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(Gender.entries.map { it.label }, gender.label, { label ->
                     gender = Gender.entries.first { it.label == label }
                     groupName = null
                 })
                 Spacer(Modifier.height(12.dp))
-                Text("Kelompok mentoring (opsional)", fontSize = 12.sp, color = Q.muted)
+                Text("Kelompok mentoring (opsional)", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 val groupChoices = Sample.groups
                     .filter { g -> g.gender == gender && g.classCode == classCode }
@@ -414,7 +414,7 @@ private fun AddNimDialog(
                 )
                 if (duplicate) {
                     Spacer(Modifier.height(8.dp))
-                    Text("NIM sudah ada di whitelist.", fontSize = 12.sp, color = Q.negative)
+                    Text("NIM sudah ada di whitelist.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
@@ -436,22 +436,22 @@ private fun Field(
     family: androidx.compose.ui.text.font.FontFamily,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 46.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 13.dp),
         ) {
-            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = Q.faint)
+            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = family, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = family, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

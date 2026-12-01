@@ -189,6 +189,43 @@ fun GradeAMilestoneBanner(
 
 data class QStat(val label: String, val value: String, val unit: String? = null)
 
+/** Tinted Icon Box (DESIGN.md §7): ikon 20dp di kotak 40dp, primaryContainer + tint primary. */
+@Composable
+fun TintedIconBox(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(cs.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Header kartu: tinted icon + label kecil + slot trailing (badge/pill). */
+@Composable
+fun CardHeader(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TintedIconBox(icon)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (trailing != null) trailing()
+    }
+}
+
 @Composable
 fun StatStrip(stats: List<QStat>, columns: Int = stats.size) {
     val cs = MaterialTheme.colorScheme
@@ -707,15 +744,20 @@ fun UnderlineTabs(options: List<String>, selected: String, onSelect: (String) ->
             options.forEach { option ->
                 val active = option == selected
                 Column(
-                    Modifier
-                        .clickable { onSelect(option) }
-                        .padding(horizontal = 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(option) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        option,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = option,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                         color = if (active) cs.primary else cs.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                     )
                     Box(
                         Modifier

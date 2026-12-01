@@ -1,17 +1,32 @@
 package id.quranova.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import id.quranova.app.data.Live
+import id.quranova.app.data.Sync
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -126,6 +141,7 @@ private fun screensFor(role: Role): List<ScreenDef> = when (role) {
     Role.ADMIN -> adminScreens
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
     val openingRole = Role.entries.firstOrNull { it.name.equals(startRole, true) } ?: Role.MAHASISWA
@@ -187,6 +203,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
 
     QTheme {
         val cs = MaterialTheme.colorScheme
+        val scope = rememberCoroutineScope()
+        val fade = remember(role, screenKey) { Animatable(0f) }
+        LaunchedEffect(role, screenKey) { fade.animateTo(1f, tween(durationMillis = 220)) }
         Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
@@ -198,9 +217,31 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                     onMenu = { menuOpen = true },
                     onSubtitleClick = subtitleClick,
                 )
+                Box(Modifier.fillMaxWidth().height(3.dp)) {
+                    if (Live.syncing) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxSize(),
+                            color = cs.secondary,
+                            trackColor = cs.primaryContainer,
+                        )
+                    }
+                }
+                PullToRefreshBox(
+                    isRefreshing = Live.syncing,
+                    onRefresh = {
+                        val p = Live.profile
+                        if (p != null) scope.launch { Sync.refresh(p) }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                key(role, screenKey) {
                 Column(
                     Modifier
-                        .weight(1f)
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = fade.value
+                            translationY = (1f - fade.value) * 10.dp.toPx()
+                        }
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
@@ -266,6 +307,8 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                         color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(top = 28.dp, bottom = 24.dp),
                     )
+                }
+                }
                 }
                 QBottomBar(
                     items = screens.map { NavItem(it.key, it.label, it.icon) },

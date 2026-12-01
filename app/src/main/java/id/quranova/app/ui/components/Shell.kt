@@ -60,7 +60,7 @@ data class NavItem(val key: String, val label: String, val icon: ImageVector)
 fun QuranovaBrandLogo(size: Int = 34, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     Image(
-        painter = painterResource(id = R.drawable.logo_quranova),
+        painter = painterResource(id = R.drawable.logo_quranova_mark),
         contentDescription = "Logo QURANOVA",
         contentScale = ContentScale.Crop,
         modifier = modifier
