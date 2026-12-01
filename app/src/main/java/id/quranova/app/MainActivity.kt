@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,23 +22,37 @@ import id.quranova.app.data.Sync
 import id.quranova.app.ui.QuranovaApp
 import id.quranova.app.ui.screens.LoginScreen
 import id.quranova.app.ui.theme.QTheme
+import id.quranova.app.ui.theme.ThemePrefs
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-            ),
-            navigationBarStyle = SystemBarStyle.auto(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-            ),
-        )
+        ThemePrefs.init(applicationContext)
         val launchRole = intent.getStringExtra("role")
         val launchScreen = intent.getStringExtra("screen")
         setContent {
+            val isDark = ThemePrefs.darkMode
+            LaunchedEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        )
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        )
+                    },
+                )
+            }
+
             var profile by remember { mutableStateOf<Profile?>(null) }
             var checking by remember { mutableStateOf(true) }
             var demo by rememberSaveable { mutableStateOf(launchRole != null) }
@@ -53,7 +68,7 @@ class MainActivity : ComponentActivity() {
 
             val signedIn = profile
             when {
-                checking -> QTheme { Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) }
+                checking -> QTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) }
                 signedIn != null -> QuranovaApp(startRole = signedIn.role.name)
                 demo -> QuranovaApp(startRole = launchRole ?: "MAHASISWA", startScreen = launchScreen)
                 else -> LoginScreen(
