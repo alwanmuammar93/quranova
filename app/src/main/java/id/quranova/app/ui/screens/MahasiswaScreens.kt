@@ -94,13 +94,8 @@ fun MahasiswaBerandaScreen(
         myGroup.isNotBlank() && (it.takenBy == myGroup || it.takenBy?.endsWith(myGroup) == true)
     }
     var attendanceOpen by remember { mutableStateOf(false) }
-    val firstName = (Sample.mahasiswa.name.ifBlank { p.student.name }).substringBefore(' ').ifBlank { "Mahasiswa" }
 
-    PageHead(
-        title = "Beranda",
-        subline = "Assalamu'alaikum, $firstName · ${myGroup.ifBlank { "Belum ada kelompok" }} · ${p.meetingsHeld} pertemuan",
-    )
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(6.dp))
     MahasiswaQuickMenuGrid(
         items = listOf(
             QuickMenuAction("Tugas", Icons.Rounded.Edit) { onOpenBelajar("Tugas") },

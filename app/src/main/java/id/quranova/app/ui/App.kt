@@ -189,13 +189,29 @@ fun QuranovaApp(
         return if (alreadyHas) name else "$name · $tag"
     }
 
+    fun greetingName(fullName: String): String {
+        val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (parts.isEmpty()) return "QURANOVA"
+        val first = parts.first()
+        val keepTwo = first.endsWith(".") ||
+            first.equals("Dosen", ignoreCase = true) ||
+            first.equals("Pementor", ignoreCase = true) ||
+            first.equals("Admin", ignoreCase = true)
+        return if (keepTwo && parts.size >= 2) "${parts[0]} ${parts[1]}" else first
+    }
+
     val subtitle = when (role) {
-        Role.MAHASISWA -> formatClassLabel(Sample.classInfo.name, Sample.classInfo.code, Sample.classInfo.short, Sample.myGroupName)
+        Role.MAHASISWA -> {
+            val base = formatClassLabel(Sample.classInfo.name, Sample.classInfo.code, Sample.classInfo.short, Sample.myGroupName)
+            val grp = Sample.myGroupName
+            if (grp.isNotBlank() && !base.contains(grp, ignoreCase = true)) "$base · $grp" else base
+        }
         Role.PJ -> "${Sample.myGroupName.ifBlank { "Kelompok" }} · PJ Kelas"
         Role.PEMENTOR -> activeGroup.name
         Role.DOSEN -> formatClassLabel(activeClass.name, activeClass.code, activeClass.short, "")
         Role.ADMIN -> "Panel Admin · ${Sample.classInfo.year}"
     }
+    val headerName = greetingName(user.name)
     val contextLine = when (role) {
         Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short} · ${Sample.classInfo.year}"
         Role.PJ -> "PJ Kelas · ${Sample.classInfo.short} · ${Sample.classInfo.year}"
@@ -223,15 +239,12 @@ fun QuranovaApp(
         val fade = remember(role, screenKey) { Animatable(0f) }
         LaunchedEffect(role, screenKey) { fade.animateTo(1f, tween(durationMillis = 220)) }
         Surface(Modifier.fillMaxSize(), color = cs.background) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
-            ) {
+            Column(Modifier.fillMaxSize()) {
                 QTopBar(
                     subtitle = subtitle,
                     onMenu = { menuOpen = true },
                     onSubtitleClick = subtitleClick,
+                    userName = headerName,
                 )
                 Box(Modifier.fillMaxWidth().height(3.dp)) {
                     if (Live.syncing) {

@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +57,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.quranova.app.R
+import id.quranova.app.ui.theme.HeroChipBg
+import id.quranova.app.ui.theme.HeroOnDarkPrimary
+import id.quranova.app.ui.theme.HeroOnDarkSecondary
+import id.quranova.app.ui.theme.QBrush
 import id.quranova.app.ui.theme.ThemePrefs
 
 data class NavItem(val key: String, val label: String, val icon: ImageVector)
@@ -104,17 +110,31 @@ fun QTopBar(
     subtitle: String,
     onMenu: () -> Unit,
     onSubtitleClick: (() -> Unit)? = null,
+    userName: String = "",
 ) {
-    val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(cs.surface)) {
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(headerShape)
+            .background(QBrush.hero)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            QuranovaBrandLogo(size = 34)
+            Image(
+                painter = painterResource(id = R.drawable.logo_quranova_mark),
+                contentDescription = "Logo QURANOVA",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(HeroOnDarkPrimary)
+                    .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
+            )
             Spacer(Modifier.width(12.dp))
             Column(
                 Modifier
@@ -122,38 +142,53 @@ fun QTopBar(
                     .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
             ) {
                 Text(
-                    text = "QURANOVA",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                    ),
-                    color = cs.onSurface,
+                    text = "Hallo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HeroOnDarkSecondary,
                     maxLines = 1,
                 )
+                Text(
+                    text = userName.ifBlank { "QURANOVA" },
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = HeroOnDarkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = cs.onSurfaceVariant,
+                        color = HeroOnDarkSecondary.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (onSubtitleClick != null) {
                         Spacer(Modifier.width(4.dp))
-                        Text("▾", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                        Text("▾", style = MaterialTheme.typography.labelSmall, color = HeroOnDarkPrimary)
                     }
                 }
             }
-            IconButton(onClick = onMenu, modifier = Modifier.size(48.dp)) {
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(HeroChipBg)
+                    .border(1.dp, HeroOnDarkPrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onMenu),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
-                    Icons.Rounded.Menu,
+                    Icons.Rounded.Settings,
                     contentDescription = "Buka menu",
-                    tint = cs.primary,
-                    modifier = Modifier.size(24.dp),
+                    tint = HeroOnDarkPrimary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = cs.outlineVariant)
     }
 }
 

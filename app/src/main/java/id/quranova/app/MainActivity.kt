@@ -29,9 +29,13 @@ class MainActivity : ComponentActivity() {
         ThemePrefs.init(applicationContext)
         setContent {
             val isDark = ThemePrefs.darkMode
-            LaunchedEffect(isDark) {
+            var profile by remember { mutableStateOf<Profile?>(null) }
+            var checking by remember { mutableStateOf(true) }
+
+            LaunchedEffect(isDark, profile != null) {
+                val useDarkStatusBar = isDark || profile != null
                 enableEdgeToEdge(
-                    statusBarStyle = if (isDark) {
+                    statusBarStyle = if (useDarkStatusBar) {
                         SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(
@@ -49,9 +53,6 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
-
-            var profile by remember { mutableStateOf<Profile?>(null) }
-            var checking by remember { mutableStateOf(true) }
 
             LaunchedEffect(Unit) {
                 profile = AuthRepository.profileOrNull()
