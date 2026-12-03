@@ -1,6 +1,12 @@
 package id.quranova.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,19 +19,31 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -43,8 +61,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,18 +74,396 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.quranova.app.R
 import id.quranova.app.data.AuthRepository
 import id.quranova.app.data.Profile
-import id.quranova.app.ui.components.PrimaryButton
-import id.quranova.app.ui.components.QCard
+import id.quranova.app.ui.theme.HeroChipBg
+import id.quranova.app.ui.theme.HeroOnDarkPrimary
+import id.quranova.app.ui.theme.HeroOnDarkSecondary
 import id.quranova.app.ui.theme.LocalExtendedColors
+import id.quranova.app.ui.theme.QBrush
 import id.quranova.app.ui.theme.QTheme
+import id.quranova.app.ui.theme.ThemePrefs
 import kotlinx.coroutines.launch
+
+private enum class AuthStage { ONBOARDING, SIGN_IN, SIGN_UP }
+
+private data class OnboardingSlide(
+    val eyebrow: String,
+    val title: String,
+    val body: String,
+    val mainIcon: ImageVector,
+    val badgeLabel: String,
+)
+
+private val ONBOARDING_SLIDES = listOf(
+    OnboardingSlide(
+        eyebrow = "QURANOVA LMS",
+        title = "Mentoring Al-Qur'an lebih terstruktur",
+        body = "Pantau jadwal bimbingan, presensi 16 pertemuan, dan perkembangan mentoring langsung dalam satu aplikasi.",
+        mainIcon = Icons.Rounded.DateRange,
+        badgeLabel = "16 Pertemuan",
+    ),
+    OnboardingSlide(
+        eyebrow = "HAFALAN WAJIB",
+        title = "Setoran 25 surah langsung ke Pementor",
+        body = "Rekam video bacaan, terima catatan perbaikan tajwid, dan pantau syarat nilai A secara transparan.",
+        mainIcon = Icons.Rounded.Star,
+        badgeLabel = "25 Surah Wajib",
+    ),
+    OnboardingSlide(
+        eyebrow = "EVALUASI & NILAI",
+        title = "Tugas, kuis, dan nilai akhir terintegrasi",
+        body = "Kerjakan tugas rangkuman, ikuti kuis latihan otomatis, hingga pengesahan nilai akhir oleh Dosen.",
+        mainIcon = Icons.Rounded.CheckCircle,
+        badgeLabel = "Live Supabase",
+    ),
+)
 
 @Composable
 fun LoginScreen(onSignedIn: (Profile) -> Unit) {
-    var register by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var stage by rememberSaveable {
+        mutableStateOf(if (ThemePrefs.onboardingSeen) AuthStage.SIGN_IN else AuthStage.ONBOARDING)
+    }
+
+    QTheme {
+        AnimatedContent(
+            targetState = stage,
+            transitionSpec = {
+                (fadeIn() + slideInHorizontally { it / 6 }) togetherWith
+                    (fadeOut() + slideOutHorizontally { -it / 6 })
+            },
+            label = "auth-stage",
+        ) { current ->
+            when (current) {
+                AuthStage.ONBOARDING -> OnboardingGetStartedScreen(
+                    onGetStarted = {
+                        ThemePrefs.markOnboardingSeen(context)
+                        stage = AuthStage.SIGN_IN
+                    },
+                    onSignUp = {
+                        ThemePrefs.markOnboardingSeen(context)
+                        stage = AuthStage.SIGN_UP
+                    },
+                )
+                AuthStage.SIGN_IN -> AuthFormScreen(
+                    isRegister = false,
+                    onBack = { stage = AuthStage.ONBOARDING },
+                    onSwitchMode = { stage = AuthStage.SIGN_UP },
+                    onSignedIn = onSignedIn,
+                )
+                AuthStage.SIGN_UP -> AuthFormScreen(
+                    isRegister = true,
+                    onBack = { stage = AuthStage.ONBOARDING },
+                    onSwitchMode = { stage = AuthStage.SIGN_IN },
+                    onSignedIn = onSignedIn,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthHeroCanvasBackground(modifier: Modifier = Modifier) {
+    Box(modifier.background(QBrush.hero)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val thin = 1.3.dp.toPx()
+            val hair = 0.9.dp.toPx()
+
+            val wave1 = Path().apply {
+                moveTo(w * 0.36f, -h * 0.04f)
+                cubicTo(w * 0.54f, h * 0.16f, w * 0.78f, h * 0.06f, w * 1.08f, h * 0.24f)
+            }
+            drawPath(wave1, HeroOnDarkPrimary.copy(alpha = 0.11f), style = Stroke(thin, cap = StrokeCap.Round))
+
+            val wave2 = Path().apply {
+                moveTo(w * 0.48f, -h * 0.06f)
+                cubicTo(w * 0.66f, h * 0.20f, w * 0.86f, h * 0.12f, w * 1.10f, h * 0.30f)
+            }
+            drawPath(wave2, HeroOnDarkPrimary.copy(alpha = 0.07f), style = Stroke(hair, cap = StrokeCap.Round))
+
+            val arcLeft = Path().apply {
+                moveTo(-w * 0.05f, h * 0.20f)
+                cubicTo(w * 0.12f, h * 0.14f, w * 0.24f, h * 0.26f, w * 0.38f, h * 0.34f)
+            }
+            drawPath(arcLeft, HeroOnDarkPrimary.copy(alpha = 0.08f), style = Stroke(hair, cap = StrokeCap.Round))
+        }
+    }
+}
+
+@Composable
+private fun LayeredSheetContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Lapisan kartu transparan tipis di belakang sheet utama (efek bertumpuk elegan ala mockup)
+        Box(
+            Modifier
+                .fillMaxWidth(0.88f)
+                .height(14.dp)
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(HeroOnDarkPrimary.copy(alpha = 0.20f)),
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = true),
+            shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+            color = cs.surface,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun OnboardingGetStartedScreen(
+    onGetStarted: () -> Unit,
+    onSignUp: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
+    val pagerState = rememberPagerState(pageCount = { ONBOARDING_SLIDES.size })
+
+    Box(Modifier.fillMaxSize()) {
+        AuthHeroCanvasBackground(Modifier.fillMaxSize())
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+        ) {
+            // Top Brand + Pager Dots di latar gradien Navy-Slate
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 28.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_quranova_mark),
+                        contentDescription = "Logo QURANOVA",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(HeroOnDarkPrimary)
+                            .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "QURANOVA",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                        ),
+                        color = HeroOnDarkPrimary,
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(ONBOARDING_SLIDES.size) { idx ->
+                        val selected = pagerState.currentPage == idx
+                        Box(
+                            Modifier
+                                .width(if (selected) 24.dp else 7.dp)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (selected) HeroOnDarkPrimary else HeroOnDarkPrimary.copy(alpha = 0.35f),
+                                ),
+                        )
+                    }
+                }
+            }
+
+            // Sheet putih melengkung dengan pager 3 slide + tombol Get Started
+            LayeredSheetContainer(Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) { page ->
+                        val slide = ONBOARDING_SLIDES[page]
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            // Ilustrasi visual kartu berlapis bertema QURANOVA (selaras Light & Dark Mode)
+                            Box(
+                                modifier = Modifier
+                                    .size(210.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                // Lingkaran latar lembut
+                                Box(
+                                    Modifier
+                                        .size(176.dp)
+                                        .clip(CircleShape)
+                                        .background(cs.primaryContainer.copy(alpha = 0.55f)),
+                                )
+                                // Kartu mini kiri & kanan (efek mengambang)
+                                Box(
+                                    Modifier
+                                        .offset(x = (-54).dp, y = (-10).dp)
+                                        .size(width = 68.dp, height = 88.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cs.surface)
+                                        .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(Modifier.size(18.dp).clip(CircleShape).background(ext.hafalanLulus.container))
+                                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(cs.surfaceVariant))
+                                        Box(Modifier.fillMaxWidth(0.7f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(cs.surfaceVariant))
+                                    }
+                                }
+                                Box(
+                                    Modifier
+                                        .offset(x = 54.dp, y = (-10).dp)
+                                        .size(width = 68.dp, height = 88.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cs.surface)
+                                        .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
+                                        .padding(10.dp),
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(Modifier.size(18.dp).clip(CircleShape).background(ext.gradeAHighlight.container))
+                                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(cs.surfaceVariant))
+                                        Box(Modifier.fillMaxWidth(0.6f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(cs.surfaceVariant))
+                                    }
+                                }
+                                // Kartu utama tengah dengan logo QURANOVA
+                                Surface(
+                                    modifier = Modifier.size(width = 96.dp, height = 116.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = cs.surface,
+                                    shadowElevation = 4.dp,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxSize().padding(12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.logo_quranova_mark),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(52.dp)
+                                                .clip(RoundedCornerShape(12.dp)),
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth(0.75f)
+                                                .height(5.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(cs.primaryContainer),
+                                        )
+                                    }
+                                }
+                                // Lencana ikon gradien mengambang di bawah kartu (seperti tombol bulat pada mockup)
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .offset(y = (-14).dp)
+                                        .size(54.dp)
+                                        .clip(CircleShape)
+                                        .background(QBrush.hero)
+                                        .border(3.dp, cs.surface, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = slide.mainIcon,
+                                        contentDescription = null,
+                                        tint = HeroOnDarkPrimary,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.height(22.dp))
+                            Text(
+                                text = slide.eyebrow,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = cs.tertiary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = slide.title,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = cs.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = slide.body,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = cs.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    // Tombol utama Get Started
+                    GradientAuthButton(
+                        text = "Get Started",
+                        onClick = onGetStarted,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = onSignUp) {
+                        Text(
+                            text = "Mahasiswa baru? Daftar pakai NIM",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = cs.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthFormScreen(
+    isRegister: Boolean,
+    onBack: () -> Unit,
+    onSwitchMode: () -> Unit,
+    onSignedIn: (Profile) -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
     var nim by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
@@ -79,81 +479,134 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
             error = "Email dan kata sandi wajib diisi."
             return
         }
-        if (register && (nim.isBlank() || name.isBlank())) {
+        if (isRegister && (nim.isBlank() || name.isBlank())) {
             error = "NIM dan nama lengkap wajib diisi."
             return
         }
         busy = true
         scope.launch {
-            val result = if (register) {
+            val result = if (isRegister) {
                 AuthRepository.signUpStudent(nim, name, email, password)
             } else {
                 AuthRepository.signIn(email, password)
             }
             busy = false
-            result.onSuccess(onSignedIn).onFailure { error = it.message?.take(180) ?: "Gagal terhubung ke server." }
+            result.onSuccess(onSignedIn).onFailure {
+                error = it.message?.take(180) ?: "Gagal terhubung ke server."
+            }
         }
     }
 
-    QTheme {
-        val cs = MaterialTheme.colorScheme
-        val ext = LocalExtendedColors.current
-        Surface(Modifier.fillMaxSize(), color = cs.background) {
-            Column(
+    Box(Modifier.fillMaxSize()) {
+        AuthHeroCanvasBackground(Modifier.fillMaxSize())
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding(),
+        ) {
+            // Top bar di atas gradien Navy-Slate: "<" di kiri + "Belum punya akun? [Daftar]" di kanan
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Brand Header dengan Logo Baru QURANOVA
-                Surface(
-                    modifier = Modifier.size(132.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    color = cs.surface,
-                    border = BorderStroke(1.dp, cs.outlineVariant),
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_quranova_full),
-                        contentDescription = "Logo QURANOVA",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = "Kembali",
+                        tint = HeroOnDarkPrimary,
+                        modifier = Modifier.size(26.dp),
                     )
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.weight(1f))
                 Text(
-                    text = if (register) "Daftar Akun Mahasiswa" else "Selamat Datang",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = cs.onBackground,
-                    textAlign = TextAlign.Center,
+                    text = if (isRegister) "Sudah punya akun?" else "Belum punya akun?",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = HeroOnDarkSecondary,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Sistem Mentoring Al-Qur'an Kampus",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(24.dp))
-
-                // Segmented Mode Switcher (Masuk / Daftar)
-                Row(
+                Spacer(Modifier.width(8.dp))
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(cs.surfaceVariant)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(HeroChipBg)
+                        .border(1.dp, HeroOnDarkPrimary.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
+                        .clickable {
+                            error = null
+                            onSwitchMode()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    AuthModeTab("Masuk", !register, Modifier.weight(1f)) { register = false; error = null }
-                    AuthModeTab("Daftar", register, Modifier.weight(1f)) { register = true; error = null }
+                    Text(
+                        text = if (isRegister) "Masuk" else "Daftar",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = HeroOnDarkPrimary,
+                    )
                 }
-                Spacer(Modifier.height(16.dp))
+            }
 
-                QCard(padding = 20) {
-                    if (register) {
+            // Brand wordmark di tengah area gradien biru
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_quranova_mark),
+                        contentDescription = "Logo QURANOVA",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(HeroOnDarkPrimary)
+                            .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "QURANOVA",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                        color = HeroOnDarkPrimary,
+                    )
+                }
+            }
+
+            // Sheet putih melengkung berisi form Login / Daftar (tanpa tombol Google/Facebook)
+            LayeredSheetContainer(Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = if (isRegister) "Daftar Akun Mahasiswa" else "Selamat Datang",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isRegister) {
+                            "Masukkan NIM yang telah di-whitelist Dosen"
+                        } else {
+                            "Masukkan email dan kata sandi akun Anda"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(24.dp))
+
+                    if (isRegister) {
                         AuthField(
                             label = "NIM",
                             value = nim,
@@ -162,7 +615,7 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
                             keyboard = KeyboardType.Number,
                             leadingIcon = Icons.Rounded.Person,
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
                         AuthField(
                             label = "Nama lengkap",
                             value = name,
@@ -170,18 +623,18 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
                             placeholder = "Sesuai data akademik",
                             leadingIcon = Icons.Rounded.Person,
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
                     }
 
                     AuthField(
                         label = "Email",
                         value = email,
                         onChange = { email = it },
-                        placeholder = "nama@kampus.ac.id",
+                        placeholder = "nama@pnup.ac.id",
                         keyboard = KeyboardType.Email,
                         leadingIcon = Icons.Rounded.Email,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
 
                     AuthField(
                         label = "Kata sandi",
@@ -195,14 +648,20 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
                         onTogglePassword = { passwordVisible = !passwordVisible },
                     )
 
+                    if (isRegister && password.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        PasswordStrengthRow(password)
+                    }
+
                     if (error != null) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.small)
+                                .clip(MaterialTheme.shapes.medium)
                                 .background(ext.statusRejected.container)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .border(1.dp, ext.statusRejected.onContainer.copy(alpha = 0.2f), MaterialTheme.shapes.medium)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 text = error!!,
@@ -212,56 +671,96 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
                         }
                     }
 
-                    Spacer(Modifier.height(20.dp))
-                    PrimaryButton(
+                    Spacer(Modifier.height(24.dp))
+                    GradientAuthButton(
                         text = when {
                             busy -> "Memproses..."
-                            register -> "Daftar sebagai mahasiswa"
+                            isRegister -> "Daftar Sekarang"
                             else -> "Masuk"
                         },
-                        onClick = { if (!busy) submit() },
                         enabled = !busy,
+                        onClick = { if (!busy) submit() },
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = if (isRegister) {
+                            "Akun baru otomatis berperan sebagai Mahasiswa; peran lain diatur Admin."
+                        } else {
+                            "Sesi login tersimpan otomatis agar Anda tidak perlu masuk berulang kali."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
-
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = if (register) {
-                        "Pendaftaran memakai NIM yang sudah di-whitelist dosen. Akun baru berperan mahasiswa; peran lain diatur admin."
-                    } else {
-                        "Gunakan email dan kata sandi akun QURANOVA Anda."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
             }
         }
     }
 }
 
 @Composable
-private fun AuthModeTab(text: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
+private fun GradientAuthButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier = modifier
-            .height(42.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(if (active) cs.surface else Color.Transparent)
-            .then(
-                if (active) Modifier.border(1.dp, cs.outlineVariant, MaterialTheme.shapes.small)
-                else Modifier,
-            )
-            .clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(shape)
+            .background(QBrush.hero)
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
             ),
-            color = if (active) cs.primary else cs.onSurfaceVariant,
+            color = if (enabled) HeroOnDarkPrimary else HeroOnDarkPrimary.copy(alpha = 0.6f),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun PasswordStrengthRow(password: String) {
+    val ext = LocalExtendedColors.current
+    val cs = MaterialTheme.colorScheme
+    val level = when {
+        password.length >= 8 && password.any { it.isDigit() } && password.any { it.isUpperCase() } -> 3
+        password.length >= 6 -> 2
+        else -> 1
+    }
+    val (label, color) = when (level) {
+        3 -> "Kuat" to ext.statusVerified.onContainer
+        2 -> "Cukup" to ext.statusPending.onContainer
+        else -> "Lemah" to ext.statusRejected.onContainer
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        repeat(3) { i ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (i < level) color else cs.surfaceVariant),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = color,
         )
     }
 }
@@ -283,41 +782,43 @@ private fun AuthField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
-        placeholder = { Text(placeholder, color = cs.onSurfaceVariant.copy(alpha = 0.65f)) },
-        leadingIcon = if (leadingIcon != null) {
+        placeholder = { Text(placeholder, color = cs.onSurfaceVariant.copy(alpha = 0.7f)) },
+        leadingIcon = leadingIcon?.let { icon ->
             {
                 Icon(
-                    imageVector = leadingIcon,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = cs.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
-        } else null,
+        },
         trailingIcon = if (password && onTogglePassword != null) {
             {
                 TextButton(onClick = onTogglePassword) {
                     Text(
                         text = if (passwordVisible) "Tutup" else "Lihat",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = cs.primary,
                     )
                 }
             }
-        } else null,
+        } else {
+            null
+        },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         visualTransformation = if (password && !passwordVisible) {
             PasswordVisualTransformation()
         } else {
             VisualTransformation.None
         },
-        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = cs.surface,
             unfocusedContainerColor = cs.surface,
             focusedBorderColor = cs.primary,
-            unfocusedBorderColor = cs.outline,
+            unfocusedBorderColor = cs.outlineVariant,
             focusedLabelColor = cs.primary,
             unfocusedLabelColor = cs.onSurfaceVariant,
             cursorColor = cs.primary,
