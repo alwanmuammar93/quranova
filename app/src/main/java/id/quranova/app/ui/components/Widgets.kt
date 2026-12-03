@@ -922,6 +922,7 @@ fun ProgressRing(
     sublabel: String? = null,
     size: Int = 64,
     modifier: Modifier = Modifier,
+    accentColor: Color? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val ext = LocalExtendedColors.current
@@ -932,7 +933,7 @@ fun ProgressRing(
         label = "progress-ring",
     )
     val trackColor = cs.surfaceVariant
-    val arcColor = if (clamped >= 1f) cs.tertiary else ext.progressFill.container
+    val arcColor = accentColor ?: if (clamped >= 1f) cs.tertiary else ext.progressFill.container
     Box(modifier.size(size.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = this.size.minDimension * 0.11f
