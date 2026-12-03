@@ -53,7 +53,7 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
                         .background(
                             when (kind) {
                                 AttendanceKind.HADIR -> ext.presensiHadir.onContainer
-                                AttendanceKind.IZIN -> cs.primaryContainer
+                                AttendanceKind.IZIN -> ext.groupIkhwan.container
                                 AttendanceKind.SAKIT -> ext.presensiIzin.container
                                 AttendanceKind.ALPA -> ext.presensiAlpa.container
                                 AttendanceKind.BELUM -> cs.surfaceVariant
@@ -61,7 +61,7 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
                         )
                         .then(
                             when (kind) {
-                                AttendanceKind.IZIN -> Modifier.border(1.dp, cs.secondary, RoundedCornerShape(4.dp))
+                                AttendanceKind.IZIN -> Modifier.border(1.dp, ext.groupIkhwan.onContainer, RoundedCornerShape(4.dp))
                                 AttendanceKind.SAKIT -> Modifier.border(1.dp, ext.presensiIzin.onContainer, RoundedCornerShape(4.dp))
                                 AttendanceKind.ALPA -> Modifier.border(1.dp, ext.presensiAlpa.onContainer, RoundedCornerShape(4.dp))
                                 else -> Modifier
@@ -76,17 +76,22 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LegendItem(ext.presensiHadir.onContainer, "Hadir")
-            LegendItem(cs.primaryContainer, "Izin", border = cs.secondary)
-            LegendItem(ext.presensiIzin.container, "Sakit", border = ext.presensiIzin.onContainer)
-            LegendItem(ext.presensiAlpa.container, "Alpa", border = ext.presensiAlpa.onContainer)
-            LegendItem(cs.surfaceVariant, "Belum")
+            LegendItem(ext.presensiHadir.onContainer, "Hadir", textColor = ext.presensiHadir.onContainer)
+            LegendItem(ext.groupIkhwan.container, "Izin", border = ext.groupIkhwan.onContainer, textColor = ext.groupIkhwan.onContainer)
+            LegendItem(ext.presensiIzin.container, "Sakit", border = ext.presensiIzin.onContainer, textColor = ext.presensiIzin.onContainer)
+            LegendItem(ext.presensiAlpa.container, "Alpa", border = ext.presensiAlpa.onContainer, textColor = ext.presensiAlpa.onContainer)
+            LegendItem(cs.surfaceVariant, "Belum", textColor = cs.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String, border: Color? = null) {
+private fun LegendItem(
+    color: Color,
+    label: String,
+    border: Color? = null,
+    textColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -98,8 +103,8 @@ private fun LegendItem(color: Color, label: String, border: Color? = null) {
         Spacer(Modifier.width(4.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = textColor,
             maxLines = 1,
             softWrap = false,
         )
