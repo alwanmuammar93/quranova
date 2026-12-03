@@ -1,6 +1,8 @@
 package id.quranova.app.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -124,40 +126,45 @@ private val ONBOARDING_SLIDES = listOf(
 @Composable
 fun LoginScreen(onSignedIn: (Profile) -> Unit) {
     val context = LocalContext.current
-    var stage by rememberSaveable {
-        mutableStateOf(if (ThemePrefs.onboardingSeen) AuthStage.SIGN_IN else AuthStage.ONBOARDING)
-    }
+    var showOnboarding by rememberSaveable { mutableStateOf(!ThemePrefs.onboardingSeen) }
+    var isRegister by rememberSaveable { mutableStateOf(false) }
 
     QTheme {
         AnimatedContent(
-            targetState = stage,
+            targetState = showOnboarding,
             transitionSpec = {
-                (fadeIn() + slideInHorizontally { it / 6 }) togetherWith
-                    (fadeOut() + slideOutHorizontally { -it / 6 })
+                val animSpec = tween<androidx.compose.ui.unit.IntOffset>(340, easing = FastOutSlowInEasing)
+                val fadeSpec = tween<Float>(260, easing = FastOutSlowInEasing)
+                if (!targetState) {
+                    // Onboarding -> Masuk/Daftar: geser ke kiri
+                    (slideInHorizontally(animSpec) { it } + fadeIn(fadeSpec)) togetherWith
+                        (slideOutHorizontally(animSpec) { -it / 3 } + fadeOut(fadeSpec))
+                } else {
+                    // Masuk/Daftar -> Onboarding (kembali): geser ke kanan
+                    (slideInHorizontally(animSpec) { -it } + fadeIn(fadeSpec)) togetherWith
+                        (slideOutHorizontally(animSpec) { it / 3 } + fadeOut(fadeSpec))
+                }
             },
-            label = "auth-stage",
-        ) { current ->
-            when (current) {
-                AuthStage.ONBOARDING -> OnboardingGetStartedScreen(
+            label = "onboarding-auth-transition",
+        ) { onboarding ->
+            if (onboarding) {
+                OnboardingGetStartedScreen(
                     onGetStarted = {
                         ThemePrefs.markOnboardingSeen(context)
-                        stage = AuthStage.SIGN_IN
+                        isRegister = false
+                        showOnboarding = false
                     },
                     onSignUp = {
                         ThemePrefs.markOnboardingSeen(context)
-                        stage = AuthStage.SIGN_UP
+                        isRegister = true
+                        showOnboarding = false
                     },
                 )
-                AuthStage.SIGN_IN -> AuthFormScreen(
-                    isRegister = false,
-                    onBack = { stage = AuthStage.ONBOARDING },
-                    onSwitchMode = { stage = AuthStage.SIGN_UP },
-                    onSignedIn = onSignedIn,
-                )
-                AuthStage.SIGN_UP -> AuthFormScreen(
-                    isRegister = true,
-                    onBack = { stage = AuthStage.ONBOARDING },
-                    onSwitchMode = { stage = AuthStage.SIGN_IN },
+            } else {
+                AuthFormScreen(
+                    isRegister = isRegister,
+                    onBack = { showOnboarding = true },
+                    onSwitchMode = { isRegister = !isRegister },
                     onSignedIn = onSignedIn,
                 )
             }
@@ -565,123 +572,142 @@ private fun AuthFormScreen(
                 )
             }
 
-            // Sheet putih melengkung berisi form Login / Daftar (tanpa tombol Google/Facebook)
+            // Sheet putih melengkung berisi form Login / Daftar dengan transisi geser kiri-kanan yang mulus
             LayeredSheetContainer(Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = if (isRegister) "Daftar Akun Mahasiswa" else "Selamat Datang",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = cs.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (isRegister) {
-                            "Masukkan NIM yang telah di-whitelist Dosen"
+                AnimatedContent(
+                    targetState = isRegister,
+                    transitionSpec = {
+                        val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(320, easing = FastOutSlowInEasing)
+                        val fadeInSpec = tween<Float>(260, delayMillis = 40, easing = FastOutSlowInEasing)
+                        val fadeOutSpec = tween<Float>(200, easing = FastOutSlowInEasing)
+                        if (targetState) {
+                            // Masuk -> Daftar: geser ke kiri (Daftar masuk dari kanan, Masuk keluar ke kiri)
+                            (slideInHorizontally(slideSpec) { it } + fadeIn(fadeInSpec)) togetherWith
+                                (slideOutHorizontally(slideSpec) { -it } + fadeOut(fadeOutSpec))
                         } else {
-                            "Masukkan email dan kata sandi akun Anda"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(24.dp))
-
-                    if (isRegister) {
-                        AuthField(
-                            label = "NIM",
-                            value = nim,
-                            onChange = { nim = it },
-                            placeholder = "Contoh: 47124001",
-                            keyboard = KeyboardType.Number,
-                            leadingIcon = Icons.Rounded.Person,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        AuthField(
-                            label = "Nama lengkap",
-                            value = name,
-                            onChange = { name = it },
-                            placeholder = "Sesuai data akademik",
-                            leadingIcon = Icons.Rounded.Person,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                    }
-
-                    AuthField(
-                        label = "Email",
-                        value = email,
-                        onChange = { email = it },
-                        placeholder = "nama@pnup.ac.id",
-                        keyboard = KeyboardType.Email,
-                        leadingIcon = Icons.Rounded.Email,
-                    )
-                    Spacer(Modifier.height(14.dp))
-
-                    AuthField(
-                        label = "Kata sandi",
-                        value = password,
-                        onChange = { password = it },
-                        placeholder = "Minimal 6 karakter",
-                        keyboard = KeyboardType.Password,
-                        leadingIcon = Icons.Rounded.Lock,
-                        password = true,
-                        passwordVisible = passwordVisible,
-                        onTogglePassword = { passwordVisible = !passwordVisible },
-                    )
-
-                    if (isRegister && password.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        PasswordStrengthRow(password)
-                    }
-
-                    if (error != null) {
-                        Spacer(Modifier.height(14.dp))
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.medium)
-                                .background(ext.statusRejected.container)
-                                .border(1.dp, ext.statusRejected.onContainer.copy(alpha = 0.2f), MaterialTheme.shapes.medium)
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        ) {
-                            Text(
-                                text = error!!,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ext.statusRejected.onContainer,
-                            )
+                            // Daftar -> Masuk: geser ke kanan (Masuk masuk dari kiri, Daftar keluar ke kanan)
+                            (slideInHorizontally(slideSpec) { -it } + fadeIn(fadeInSpec)) togetherWith
+                                (slideOutHorizontally(slideSpec) { it } + fadeOut(fadeOutSpec))
                         }
+                    },
+                    label = "login-register-slide",
+                ) { registerMode ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = if (registerMode) "Daftar Akun Mahasiswa" else "Selamat Datang",
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            color = cs.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (registerMode) {
+                                "Masukkan NIM yang telah di-whitelist Dosen"
+                            } else {
+                                "Masukkan email dan kata sandi akun Anda"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(24.dp))
+
+                        if (registerMode) {
+                            AuthField(
+                                label = "NIM",
+                                value = nim,
+                                onChange = { nim = it },
+                                placeholder = "Contoh: 47124001",
+                                keyboard = KeyboardType.Number,
+                                leadingIcon = Icons.Rounded.Person,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            AuthField(
+                                label = "Nama lengkap",
+                                value = name,
+                                onChange = { name = it },
+                                placeholder = "Sesuai data akademik",
+                                leadingIcon = Icons.Rounded.Person,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                        }
+
+                        AuthField(
+                            label = "Email",
+                            value = email,
+                            onChange = { email = it },
+                            placeholder = "nama@pnup.ac.id",
+                            keyboard = KeyboardType.Email,
+                            leadingIcon = Icons.Rounded.Email,
+                        )
+                        Spacer(Modifier.height(14.dp))
+
+                        AuthField(
+                            label = "Kata sandi",
+                            value = password,
+                            onChange = { password = it },
+                            placeholder = "Minimal 6 karakter",
+                            keyboard = KeyboardType.Password,
+                            leadingIcon = Icons.Rounded.Lock,
+                            password = true,
+                            passwordVisible = passwordVisible,
+                            onTogglePassword = { passwordVisible = !passwordVisible },
+                        )
+
+                        if (registerMode && password.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            PasswordStrengthRow(password)
+                        }
+
+                        if (error != null) {
+                            Spacer(Modifier.height(14.dp))
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(ext.statusRejected.container)
+                                    .border(1.dp, ext.statusRejected.onContainer.copy(alpha = 0.2f), MaterialTheme.shapes.medium)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = error!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.statusRejected.onContainer,
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(24.dp))
+                        GradientAuthButton(
+                            text = when {
+                                busy -> "Memproses..."
+                                registerMode -> "Daftar Sekarang"
+                                else -> "Masuk"
+                            },
+                            enabled = !busy,
+                            onClick = { if (!busy) submit() },
+                        )
+
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            text = if (registerMode) {
+                                "Akun baru otomatis berperan sebagai Mahasiswa; peran lain diatur Admin."
+                            } else {
+                                "Sesi login tersimpan otomatis agar Anda tidak perlu masuk berulang kali."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
                     }
-
-                    Spacer(Modifier.height(24.dp))
-                    GradientAuthButton(
-                        text = when {
-                            busy -> "Memproses..."
-                            isRegister -> "Daftar Sekarang"
-                            else -> "Masuk"
-                        },
-                        enabled = !busy,
-                        onClick = { if (!busy) submit() },
-                    )
-
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        text = if (isRegister) {
-                            "Akun baru otomatis berperan sebagai Mahasiswa; peran lain diatur Admin."
-                        } else {
-                            "Sesi login tersimpan otomatis agar Anda tidak perlu masuk berulang kali."
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cs.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
                 }
             }
         }
