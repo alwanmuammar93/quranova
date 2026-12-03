@@ -245,31 +245,25 @@ private fun OnboardingGetStartedScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 28.dp, bottom = 24.dp),
+                    .padding(top = 20.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_quranova_mark),
-                        contentDescription = "Logo QURANOVA",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(HeroOnDarkPrimary)
-                            .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "QURANOVA",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
-                        ),
-                        color = HeroOnDarkPrimary,
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.logo_quranova_white),
+                    contentDescription = "Logo QURANOVA",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(56.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "QURANOVA",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp,
+                    ),
+                    color = HeroOnDarkPrimary,
+                )
+                Spacer(Modifier.height(14.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -547,34 +541,28 @@ private fun AuthFormScreen(
                 }
             }
 
-            // Brand wordmark di tengah area gradien biru
+            // Brand logo transparan putih/abu tipis di tengah + teks QURANOVA di bawahnya
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 22.dp),
+                    .padding(top = 6.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_quranova_mark),
-                        contentDescription = "Logo QURANOVA",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(HeroOnDarkPrimary)
-                            .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "QURANOVA",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                        ),
-                        color = HeroOnDarkPrimary,
-                    )
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.logo_quranova_white),
+                    contentDescription = "Logo QURANOVA",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(if (isRegister) 64.dp else 80.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "QURANOVA",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.2.sp,
+                    ),
+                    color = HeroOnDarkPrimary,
+                )
             }
 
             // Sheet putih melengkung berisi form Login / Daftar (tanpa tombol Google/Facebook)
