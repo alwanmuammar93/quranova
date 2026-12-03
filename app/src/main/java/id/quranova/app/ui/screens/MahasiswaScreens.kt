@@ -1,6 +1,8 @@
 package id.quranova.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +18,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.ui.graphics.vector.ImageVector
 import id.quranova.app.ui.components.CardHeader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,8 +100,17 @@ fun MahasiswaBerandaScreen(
         title = "Beranda",
         subline = "Assalamu'alaikum, $firstName · ${myGroup.ifBlank { "Belum ada kelompok" }} · ${p.meetingsHeld} pertemuan",
     )
-    Spacer(Modifier.height(8.dp))
-    GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
+    Spacer(Modifier.height(14.dp))
+    MahasiswaQuickMenuGrid(
+        items = listOf(
+            QuickMenuAction("Tugas", Icons.Rounded.Edit) { onOpenBelajar("Tugas") },
+            QuickMenuAction("Materi", Icons.AutoMirrored.Rounded.List) { onOpenBelajar("Materi") },
+            QuickMenuAction("Kuis", Icons.Rounded.PlayArrow) { onOpenBelajar("Kuis") },
+            QuickMenuAction("Hafalan", Icons.Rounded.Star, onOpenHafalan),
+            QuickMenuAction("Presensi", Icons.Rounded.DateRange) { attendanceOpen = true },
+            QuickMenuAction("Nilai", Icons.Rounded.CheckCircle, onOpenNilai),
+        ),
+    )
 
     Spacer(Modifier.height(14.dp))
     QCard {
@@ -280,6 +297,67 @@ fun MahasiswaBerandaScreen(
 
     if (attendanceOpen) {
         AttendanceHistoryDialog(Sample.attendanceSessions, onClose = { attendanceOpen = false })
+    }
+}
+
+private data class QuickMenuAction(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun MahasiswaQuickMenuGrid(items: List<QuickMenuAction>) {
+    val cs = MaterialTheme.colorScheme
+    val rows = items.chunked(3)
+    QCard(padding = 16) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowItems.forEach { item ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClick = item.onClick)
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(cs.primary)
+                                    .border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.label,
+                                    tint = cs.onPrimary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    repeat(3 - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 
