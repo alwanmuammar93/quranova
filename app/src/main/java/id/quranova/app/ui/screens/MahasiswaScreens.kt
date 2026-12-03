@@ -68,14 +68,11 @@ import id.quranova.app.ui.components.QCard
 import id.quranova.app.ui.components.ScoreBarRow
 import id.quranova.app.ui.components.SectionHead
 import id.quranova.app.ui.components.StatusPill
-import id.quranova.app.ui.components.TintedIconBox
 import id.quranova.app.ui.components.Tone
 import id.quranova.app.ui.components.fmt1
 import id.quranova.app.ui.components.fmtScore
 import id.quranova.app.ui.theme.GeistMono
 import id.quranova.app.ui.theme.LocalExtendedColors
-import id.quranova.app.ui.theme.QuranTextStyles
-import id.quranova.app.ui.theme.SemanticColorPair
 
 @Composable
 fun MahasiswaBerandaScreen(
@@ -84,7 +81,6 @@ fun MahasiswaBerandaScreen(
     onOpenNilai: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val ext = LocalExtendedColors.current
     val p = Sample.myProgress()
     val w = Sample.weights ?: Weights()
     val approved = Sample.myApprovedGrade()
@@ -198,48 +194,13 @@ fun MahasiswaBerandaScreen(
 
     SectionHead("Kehadiran", action = "Riwayat", onAction = { attendanceOpen = true })
     QCard(onClick = { attendanceOpen = true }) {
-        val hadir = p.attendance.count { it == AttendanceKind.HADIR }
-        val izin = p.attendance.count { it == AttendanceKind.IZIN }
-        val sakit = p.attendance.count { it == AttendanceKind.SAKIT }
-        val alpa = p.attendance.count { it == AttendanceKind.ALPA }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        "${p.hadir}",
-                        fontFamily = GeistMono,
-                        fontSize = 32.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = cs.onSurface,
-                    )
-                    Text(
-                        "  / ${p.meetingsHeld}",
-                        fontFamily = GeistMono,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Text("pertemuan dihadiri", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-            }
-            ProgressRing(
-                ratio = (p.attendancePct / 100.0).toFloat(),
-                label = "${fmtScore(p.attendancePct)}%",
-                sublabel = "hadir",
-                size = 68,
-            )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("${p.hadir}", fontFamily = GeistMono, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+            Text("  dari ${p.meetingsHeld} pertemuan", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
+            Spacer(Modifier.weight(1f))
+            Text("${fmtScore(p.attendancePct)}%", fontFamily = GeistMono, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
         }
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AttendanceMiniStat("Hadir", hadir, ext.presensiHadir, Modifier.weight(1f))
-            AttendanceMiniStat("Izin", izin, ext.groupIkhwan, Modifier.weight(1f))
-            AttendanceMiniStat("Sakit", sakit, ext.presensiIzin, Modifier.weight(1f))
-            AttendanceMiniStat("Alpa", alpa, ext.presensiAlpa, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         AttendanceStrip(p.attendance)
         Spacer(Modifier.height(10.dp))
         Text(
@@ -251,141 +212,38 @@ fun MahasiswaBerandaScreen(
 
     SectionHead("Hafalan wajib", action = "Lihat semua", onAction = onOpenHafalan)
     QCard(onClick = onOpenHafalan) {
-        val targetMet = p.surahPassed >= Sample.weightMinSurah
-        val badgePair = if (targetMet) ext.hafalanLulus else ext.gradeAHighlight
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "Capaian hafalan",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = cs.tertiary,
-                )
-                Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        "${p.surahPassed}",
-                        fontFamily = GeistMono,
-                        fontSize = 32.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = cs.onSurface,
-                    )
-                    Text(
-                        "  / 25 surah",
-                        fontFamily = GeistMono,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
+                    Text("${p.surahPassed}", fontFamily = GeistMono, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+                    Text("  dari 25 surah lulus", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(badgePair.container)
-                        .border(1.dp, badgePair.onContainer.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = badgePair.onContainer,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        if (targetMet) "Target nilai A tercapai"
-                        else "${Sample.weightMinSurah - p.surahPassed} surah lagi menuju A",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = badgePair.onContainer,
-                        maxLines = 1,
-                    )
-                }
+                Spacer(Modifier.height(2.dp))
+                Text("Syarat nilai A butuh ${Sample.weightMinSurah} surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             ProgressRing(
                 ratio = p.surahPassed / 25f,
                 label = "${fmtScore(p.hafalanPct)}%",
-                sublabel = "lulus",
-                size = 72,
-                accentColor = cs.tertiary,
+                size = 58,
             )
         }
-        Spacer(Modifier.height(16.dp))
-        SurahDotGrid(passed = p.surahPassed, total = 25, milestone = Sample.weightMinSurah)
+        Spacer(Modifier.height(12.dp))
+        ProgressTrack(ratio = (p.surahPassed / 25f), markerRatio = 0.8f)
         Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HafalanLegendDot(cs.tertiary, "Lulus", cs.tertiary)
-            HafalanLegendDot(
-                ext.gradeAHighlight.container,
-                "Target A (${Sample.weightMinSurah})",
-                ext.gradeAHighlight.onContainer,
-                border = ext.gradeAHighlight.onContainer,
-            )
-            HafalanLegendDot(cs.surfaceVariant, "Belum", cs.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(14.dp))
-        if (nextSurah != null) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(ext.slotAvailable.container)
-                    .border(1.dp, cs.tertiary.copy(alpha = 0.25f), MaterialTheme.shapes.medium)
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(cs.tertiary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = cs.onTertiary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Setoran berikutnya",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = ext.slotAvailable.onContainer.copy(alpha = 0.8f),
-                    )
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        "${nextSurah.latin} · ${nextSurah.ayah} ayat",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = ext.slotAvailable.onContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    nextSurah.arabic,
-                    style = QuranTextStyles.arabicSurahTitle,
-                    color = ext.slotAvailable.onContainer,
-                    maxLines = 1,
-                )
-            }
-        } else {
-            Text(
-                "Seluruh 25 surah wajib sudah lulus.",
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = ext.hafalanLulus.onContainer,
-            )
-        }
+        Text(
+            if (nextSurah != null)
+                "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat). Ketuk untuk menyetor video bacaan ke Pementor."
+            else "Seluruh 25 surah wajib sudah lulus.",
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Capaian hafalan = ${p.surahPassed} ÷ 25 × 100 = ${fmtScore(p.hafalanPct)}%.",
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
+        )
     }
 
     SectionHead("Kuis latihan", action = "Kerjakan", onAction = { onOpenBelajar("Kuis") })
@@ -442,115 +300,6 @@ private data class QuickMenuAction(
     val icon: ImageVector,
     val onClick: () -> Unit,
 )
-
-@Composable
-private fun AttendanceMiniStat(
-    label: String,
-    count: Int,
-    pair: SemanticColorPair,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(pair.container)
-            .border(1.dp, pair.onContainer.copy(alpha = 0.18f), MaterialTheme.shapes.small)
-            .padding(vertical = 8.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            "$count",
-            fontFamily = GeistMono,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = pair.onContainer,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = pair.onContainer.copy(alpha = 0.9f),
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun HafalanLegendDot(
-    fill: androidx.compose.ui.graphics.Color,
-    label: String,
-    textColor: androidx.compose.ui.graphics.Color,
-    border: androidx.compose.ui.graphics.Color? = null,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(9.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(fill)
-                .then(if (border != null) Modifier.border(1.dp, border, RoundedCornerShape(3.dp)) else Modifier),
-        )
-        Spacer(Modifier.width(5.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-            color = textColor,
-            maxLines = 1,
-        )
-    }
-}
-
-/** Grid titik 25 surah: lulus = emerald, milestone = penanda emas target nilai A. */
-@Composable
-private fun SurahDotGrid(passed: Int, total: Int, milestone: Int) {
-    val cs = MaterialTheme.colorScheme
-    val ext = LocalExtendedColors.current
-    val perRow = 13
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        (0 until total).chunked(perRow).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                row.forEach { index ->
-                    val done = index < passed
-                    val isMilestone = index == milestone - 1
-                    val cellBg = when {
-                        done -> cs.tertiary
-                        isMilestone -> ext.gradeAHighlight.container
-                        else -> cs.surfaceVariant
-                    }
-                    val cellBorder = when {
-                        done -> null
-                        isMilestone -> ext.gradeAHighlight.onContainer.copy(alpha = 0.7f)
-                        else -> cs.outlineVariant.copy(alpha = 0.65f)
-                    }
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(18.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(cellBg)
-                            .then(
-                                if (cellBorder != null) {
-                                    Modifier.border(1.dp, cellBorder, RoundedCornerShape(5.dp))
-                                } else Modifier,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isMilestone && !done) {
-                            Text(
-                                "A",
-                                fontFamily = GeistMono,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ext.gradeAHighlight.onContainer,
-                            )
-                        }
-                    }
-                }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
 
 @Composable
 private fun MahasiswaQuickMenuGrid(items: List<QuickMenuAction>) {
