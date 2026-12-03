@@ -235,7 +235,12 @@ data class FinalGradeDto(
     @SerialName("mentor_progress_score") val mentorScore: Double? = null,
     @SerialName("final_approved_score") val score: Double? = null,
     @SerialName("final_grade_letter") val letter: String? = null,
+    @SerialName("siakad_20pct_contribution") val siakadContribution: Double? = null,
+    @SerialName("pre_test_recitation_notes") val preNotes: String? = null,
+    @SerialName("post_test_recitation_notes") val postNotes: String? = null,
     @SerialName("approval_status") val status: String = "DRAFT",
+    @SerialName("approved_by_dosen_id") val approvedByDosenId: Long? = null,
+    @SerialName("approved_at") val approvedAt: String? = null,
     @SerialName("applied_weight_version") val weightVersion: Int = 1,
 )
 

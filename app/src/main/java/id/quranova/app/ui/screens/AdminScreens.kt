@@ -34,8 +34,10 @@ import android.widget.Toast
 import id.quranova.app.data.Gender
 import id.quranova.app.data.Live
 import id.quranova.app.data.RepoWrite
+import id.quranova.app.data.Role
 import id.quranova.app.data.Sample
 import id.quranova.app.data.Sync
+import id.quranova.app.data.Weights
 import id.quranova.app.ui.components.DividerLine
 import id.quranova.app.ui.components.FilterChips
 import id.quranova.app.ui.components.PageHead
@@ -62,14 +64,16 @@ fun AdminOverviewScreen(
 ) {
     val whitelist = Sample.whitelist
     val pending = whitelist.count { !it.registered }
-    var backupDone by remember { mutableStateOf(false) }
-    var restoreOpen by remember { mutableStateOf(false) }
-    var restored by remember { mutableStateOf(false) }
+    val mentorCount = Sample.accounts.count { it.role == Role.PEMENTOR }
+    val dosenCount = Sample.accounts.count { it.role == Role.DOSEN }
+    val managerCount = Sample.usersForAdmin.size
+    val surahCount = Sample.surahs.size.takeIf { it > 0 } ?: 25
+    val weights = Sample.weights ?: Weights()
+    val approvedCount = Sample.approvedGrades.size
 
-    PageHead("Ringkasan sistem", "KWU Mentoring · semester ${Sample.classInfo.year}")
+    PageHead("Ringkasan sistem", "KWU Mentoring · semester ${Sample.classInfo.year.ifBlank { "2026/2027" }}")
     Text(
-        "$pending NIM whitelist belum registrasi. " +
-            if (restored) "Data dipulihkan dari backup 17 Nov 2026." else "Backup terakhir 17 Nov 2026, 02.00.",
+        "$pending NIM whitelist belum registrasi · $approvedCount nilai akhir sudah disahkan Dosen.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
@@ -84,72 +88,39 @@ fun AdminOverviewScreen(
                 Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Mahasiswa", "${whitelist.count { it.registered }}", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
-                MiniStat("Pementor", "2", Modifier.weight(1f))
+                MiniStat("Pementor", "$mentorCount", Modifier.weight(1f))
             }
             DividerLine()
             Row(Modifier.fillMaxWidth()) {
-                MiniStat("Surah wajib", "25", Modifier.weight(1f))
+                MiniStat("Surah wajib", "$surahCount", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Belum registrasi", "$pending", Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
-                MiniStat("Bobot aktif", "v1", Modifier.weight(1f))
+                MiniStat("Bobot aktif", "v${Sample.weightVersion}", Modifier.weight(1f))
             }
         }
     }
 
     SectionHead("Periode berjalan")
     QCard {
-        AdminRow("Kelas", "${Sample.classInfo.code} · ${Sample.classInfo.short}")
-        AdminRow("Dosen pengampu", Sample.dosen.name)
-        AdminRow("Pertemuan", "${Sample.classInfo.meetingNow} dari ${Sample.classInfo.meetingsTotal}")
-        AdminRow("Kunci nilai akhir", "18 Des 2026")
+        AdminRow("Total kelas", "${Sample.classes.size} kelas · ${Sample.groups.size} kelompok")
+        AdminRow("Dosen pengampu", "$dosenCount dosen aktif")
+        AdminRow("Pertemuan tercatat", "${Sample.classInfo.meetingNow} dari ${Sample.classInfo.meetingsTotal}")
+        AdminRow("Basis data", "Supabase Live (otomatis)")
     }
-
-    SectionHead("Backup & pemulihan")
-    QCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (backupDone) "Backup selesai" else "Backup terakhir", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    if (backupDone) "18 Nov 2026, 09.41 · 4,2 MB" else "17 Nov 2026, 02.00 · 4,1 MB",
-                    fontSize = 11.sp,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (backupDone) StatusPill("Aman", Tone.POSITIVE)
-        }
-        Spacer(Modifier.height(12.dp))
-        SecondaryButton("Cadangkan sekarang", onClick = { backupDone = true })
-        Spacer(Modifier.height(12.dp))
-        DividerLine()
-        Spacer(Modifier.height(4.dp))
-        BackupRow("18 Nov 2026, 09.41", if (backupDone) "4,2 MB" else "—", isLatest = backupDone)
-        DividerLine()
-        BackupRow("17 Nov 2026, 02.00", "4,1 MB", isLatest = false, onRestore = { restoreOpen = true })
-        DividerLine()
-        BackupRow("16 Nov 2026, 02.00", "4,1 MB", isLatest = false)
-    }
-    Spacer(Modifier.height(8.dp))
-    Text(
-        "Pemulihan mengembalikan whitelist, bobot, dan bank soal. Nilai yang sudah disahkan tidak ikut berubah.",
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 
     SectionHead("Master data")
     QCard(padding = 0) {
         Column {
             MasterRow("Whitelist NIM", "${whitelist.size} NIM · $pending belum", onClick = onOpenWhitelist)
             Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MasterRow("Manajemen akun", "6 akun · Dosen, Pementor, PJ", onClick = onOpenAkun)
+            MasterRow("Manajemen akun", "$managerCount akun · Dosen, Pementor, PJ", onClick = onOpenAkun)
             Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MasterRow("Manajemen kelas", "${Sample.classes.size} kelas · 2 kelompok", onClick = onOpenKelas)
+            MasterRow("Manajemen kelas", "${Sample.classes.size} kelas · ${Sample.groups.size} kelompok", onClick = onOpenKelas)
             Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MasterRow("Bobot penilaian", "v1 · total 100%", onClick = onOpenBobot)
+            MasterRow("Bobot penilaian", "v${Sample.weightVersion} · total ${weights.total}%", onClick = onOpenBobot)
             Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MasterRow("Surah wajib", "25 surah · urutan 90–114", onClick = onOpenSurah)
+            MasterRow("Surah wajib", "$surahCount surah · urutan 90–114", onClick = onOpenSurah)
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -159,19 +130,6 @@ fun AdminOverviewScreen(
         lineHeight = 16.sp,
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
-
-    if (restoreOpen) {
-        QConfirmDialog(
-            title = "Pulihkan backup 17 Nov?",
-            body = "Whitelist, bobot, dan bank soal kembali ke kondisi 17 Nov 2026, 02.00. Nilai yang sudah disahkan tetap utuh.",
-            confirm = "Pulihkan",
-            onConfirm = {
-                restored = true
-                restoreOpen = false
-            },
-            onDismiss = { restoreOpen = false },
-        )
-    }
 }
 
 @Composable

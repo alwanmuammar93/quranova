@@ -181,11 +181,19 @@ fun QuranovaApp(
             members = 0,
         )
 
+    fun formatClassLabel(name: String, code: String, short: String, fallback: String): String {
+        val tag = short.ifBlank { fallback }
+        if (name.isBlank()) return tag
+        if (tag.isBlank()) return name
+        val alreadyHas = name.contains(code, ignoreCase = true) || name.contains(tag, ignoreCase = true)
+        return if (alreadyHas) name else "$name · $tag"
+    }
+
     val subtitle = when (role) {
-        Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short.ifBlank { Sample.myGroupName }}"
+        Role.MAHASISWA -> formatClassLabel(Sample.classInfo.name, Sample.classInfo.code, Sample.classInfo.short, Sample.myGroupName)
         Role.PJ -> "${Sample.myGroupName.ifBlank { "Kelompok" }} · PJ Kelas"
         Role.PEMENTOR -> activeGroup.name
-        Role.DOSEN -> "${activeClass.name} · ${activeClass.short}"
+        Role.DOSEN -> formatClassLabel(activeClass.name, activeClass.code, activeClass.short, "")
         Role.ADMIN -> "Panel Admin · ${Sample.classInfo.year}"
     }
     val contextLine = when (role) {

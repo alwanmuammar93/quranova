@@ -227,6 +227,25 @@ object Sync {
             .filter { it.status == "APPROVED" }
             .map { it.studentId }
             .toSet()
+        Live.approvedGradeDetails = finalGradeRows
+            .filter { it.status == "APPROVED" }
+            .associate { g ->
+                val sc = g.score ?: 0.0
+                val siakad = g.siakadContribution ?: (sc * Live.weightSiakad / 100.0)
+                val dosenName = g.approvedByDosenId?.let { byId[it]?.fullName }
+                    ?: Live.classInfo.dosen
+                g.studentId to ApprovedGrade(
+                    studentId = g.studentId,
+                    score = sc,
+                    letter = g.letter?.ifBlank { letterFor(sc) } ?: letterFor(sc),
+                    siakadContribution = siakad,
+                    preNotes = g.preNotes?.takeIf { it.isNotBlank() },
+                    postNotes = g.postNotes?.takeIf { it.isNotBlank() },
+                    approvedBy = dosenName,
+                    approvedAt = fmtDate(g.approvedAt),
+                    weightVersion = g.weightVersion,
+                )
+            }
         val mentorScoreByStudent = finalGradeRows
             .mapNotNull { g -> g.mentorScore?.let { g.studentId to it } }
             .toMap()
@@ -336,6 +355,11 @@ object Sync {
 
         val sessions = Repo.sessions(myGroupIds)
         val records = Repo.attendanceRecords(sessions.map { it.id })
+        Live.savedAttendance = records.associate { r ->
+            "${r.sessionId}:${r.studentId}" to (kindOf(r.status) to r.notes)
+        }
+        val maxMeeting = sessions.maxOfOrNull { it.meeting } ?: 0
+        Live.classInfo = Live.classInfo.copy(meetingNow = maxMeeting)
         Live.attendanceSessions = if (targetStudentId != null) {
             val mine = records.filter { it.studentId == targetStudentId }.associateBy { it.sessionId }
             sessions.sortedBy { it.meeting }.map { s ->
@@ -493,7 +517,7 @@ object Sync {
                 student = st,
                 attendance = att,
                 tugasDone = latest.size,
-                tugasTotal = assignments.size.coerceAtLeast(1),
+                tugasTotal = assignments.size,
                 avgAssignment = if (graded.isEmpty()) 0.0 else graded.average(),
                 quizDone = myAttempts.size,
                 quizTotal = quizzes.size,

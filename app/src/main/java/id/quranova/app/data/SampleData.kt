@@ -80,6 +80,10 @@ object Live {
 
     /** studentId -> sudah disahkan (APPROVED) di student_final_grades. */
     var approvedGrades by mutableStateOf<Set<Long>>(emptySet())
+    /** studentId -> rincian nilai akhir yang disahkan Dosen Pengampu. */
+    var approvedGradeDetails by mutableStateOf<Map<Long, ApprovedGrade>>(emptyMap())
+    /** "$sessionId:$studentId" -> (AttendanceKind, notes) untuk memuat ulang presensi tersimpan. */
+    var savedAttendance by mutableStateOf<Map<String, Pair<AttendanceKind, String?>>>(emptyMap())
 
     var mentorAkhwat by mutableStateOf(emptyUser(Role.PEMENTOR, Gender.AKHWAT))
     var mentorIkhwan by mutableStateOf(emptyUser(Role.PEMENTOR, Gender.IKHWAN))
@@ -194,6 +198,8 @@ object Live {
         weightMinSurah = 20
         weightSiakad = 20
         approvedGrades = emptySet()
+        approvedGradeDetails = emptyMap()
+        savedAttendance = emptyMap()
         mentorAkhwat = emptyUser(Role.PEMENTOR, Gender.AKHWAT)
         mentorIkhwan = emptyUser(Role.PEMENTOR, Gender.IKHWAN)
         dosen = emptyUser(Role.DOSEN)
@@ -240,6 +246,8 @@ object Sample {
     val weightMinSurah get() = Live.weightMinSurah
     val weightSiakad get() = Live.weightSiakad
     val approvedGrades get() = Live.approvedGrades
+    val approvedGradeDetails get() = Live.approvedGradeDetails
+    val savedAttendance get() = Live.savedAttendance
     val usersForAdmin: List<User>
         get() = Live.accounts.filter { it.role != Role.MAHASISWA }
     val slots get() = Live.slots
@@ -268,5 +276,10 @@ object Sample {
         return progress.firstOrNull { myId != null && it.student.id == myId }
             ?: progress.firstOrNull { it.student.id == demoStudent.id }
             ?: emptyProgress(demoStudent)
+    }
+
+    fun myApprovedGrade(): ApprovedGrade? {
+        val myId = Live.profile?.id ?: demoStudent.id.toLongOrNull() ?: return null
+        return approvedGradeDetails[myId]
     }
 }

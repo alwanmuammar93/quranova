@@ -75,7 +75,10 @@ fun MahasiswaBerandaScreen(
     val cs = MaterialTheme.colorScheme
     val p = Sample.myProgress()
     val w = Sample.weights ?: Weights()
-    val score = p.recommended(w)
+    val approved = Sample.myApprovedGrade()
+    val score = approved?.score ?: p.recommended(w)
+    val letter = approved?.letter ?: p.letter(w)
+    val siakadScore = approved?.siakadContribution ?: p.siakadContribution(w)
     val nextTask = Sample.assignments.firstOrNull { !it.submitted }
     val nextSurah = Sample.surahs.getOrNull(p.surahPassed)
     val myGroup = Sample.myGroupName.ifBlank { p.student.group }
@@ -144,7 +147,7 @@ fun MahasiswaBerandaScreen(
             )
             Spacer(Modifier.height(14.dp))
             ProgressTrack(
-                ratio = p.tugasDone.toFloat() / p.tugasTotal,
+                ratio = if (p.tugasTotal == 0) 0f else p.tugasDone.toFloat() / p.tugasTotal,
                 left = "Terkumpul",
                 right = "${p.tugasDone} dari ${p.tugasTotal} tugas",
             )
@@ -155,19 +158,24 @@ fun MahasiswaBerandaScreen(
 
     Spacer(Modifier.height(14.dp))
     HeroScoreCard(
-        label = "Rekomendasi nilai",
+        label = if (approved != null) "Nilai akhir disahkan" else "Rekomendasi nilai",
         score = fmt1(score),
-        letter = p.letter(w),
-        note = "Dihitung dari 5 komponen · belum disahkan Dosen",
+        letter = letter,
+        note = if (approved != null) {
+            "Disahkan Dosen Pengampu · ${approved.approvedAt}"
+        } else {
+            "Dihitung dari 5 komponen · belum disahkan Dosen"
+        },
         ratio = (score / 100.0).toFloat(),
         left = "Batas A 85,0",
         right = "${fmt1(score)} dari 100",
+        pill = if (approved != null) "Disahkan" else null,
         trailing = "Rincian",
         onClick = onOpenNilai,
     )
     Spacer(Modifier.height(8.dp))
     Text(
-        "Kontribusi 20% ke nilai Agama di SIAKAD: ${fmt1(p.siakadContribution(w))}.",
+        "Kontribusi ${Sample.weightSiakad}% ke nilai Agama di SIAKAD: ${fmt1(siakadScore)}.",
         style = MaterialTheme.typography.labelSmall,
         color = cs.onSurfaceVariant,
     )
@@ -361,29 +369,44 @@ private fun toneFor(kind: AttendanceKind): Tone = when (kind) {
 @Composable
 fun MahasiswaNilaiScreen() {
     val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
     val p = Sample.myProgress()
-    val w = Weights()
-    val score = p.recommended(w)
+    val w = Sample.weights ?: Weights()
+    val approved = Sample.myApprovedGrade()
+    val recScore = p.recommended(w)
+    val displayScore = approved?.score ?: recScore
+    val displayLetter = approved?.letter ?: p.letter(w)
+    val siakadScore = approved?.siakadContribution ?: (displayScore * Sample.weightSiakad / 100.0)
+    val minSurah = Sample.weightMinSurah
 
-    PageHead("Nilai saya", "Rekomendasi sistem untuk ${Sample.classInfo.code} · belum disahkan")
+    PageHead(
+        "Nilai saya",
+        if (approved != null) {
+            "Nilai akhir ${Sample.classInfo.code} · disahkan ${approved.approvedAt}"
+        } else {
+            "Rekomendasi sistem untuk ${Sample.classInfo.code} · belum disahkan"
+        },
+    )
 
     HeroScoreCard(
-        label = "Rekomendasi sistem",
-        score = fmt1(score),
-        letter = p.letter(w),
-        note = if (p.blockedFromA(w))
-            "Nilai A tertahan: ${p.surahPassed}/20 surah dan mentoring ${fmt1(p.mentorScore)}/60."
-        else "Rekomendasi sementara · pengesahan oleh Dosen Pengampu setelah pertemuan 16.",
-        ratio = (score / 100.0).toFloat(),
+        label = if (approved != null) "Nilai akhir disahkan" else "Rekomendasi sistem",
+        score = fmt1(displayScore),
+        letter = displayLetter,
+        note = when {
+            approved != null -> "Disahkan oleh ${approved.approvedBy.ifBlank { "Dosen Pengampu" }} · bobot v${approved.weightVersion}"
+            p.blockedFromA(w) -> "Nilai A tertahan: ${p.surahPassed}/$minSurah surah dan mentoring ${fmt1(p.mentorScore)}/60."
+            else -> "Rekomendasi sementara · pengesahan oleh Dosen Pengampu setelah pertemuan 16."
+        },
+        ratio = (displayScore / 100.0).toFloat(),
         left = "Batas A 85,0",
-        right = "${fmt1(score)} dari 100",
-        pill = "Draf",
+        right = "${fmt1(displayScore)} dari 100",
+        pill = if (approved != null) "Disahkan" else "Draf",
     )
     Spacer(Modifier.height(10.dp))
     GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
     Spacer(Modifier.height(8.dp))
     Text(
-        "Kontribusi 20% ke nilai mata kuliah Agama: ${fmt1(p.siakadContribution(w))} dari ${fmt1(score)}.",
+        "Kontribusi ${Sample.weightSiakad}% ke nilai mata kuliah Agama: ${fmt1(siakadScore)} dari ${fmt1(displayScore)}.",
         style = MaterialTheme.typography.labelSmall,
         color = cs.onSurfaceVariant,
     )
@@ -400,16 +423,20 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Nilai rekomendasi", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Text(
+                    if (approved != null) "Nilai akhir disahkan" else "Nilai rekomendasi",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
                 Text("Total bobot ${w.total}%", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            Text(fmt1(score), fontFamily = GeistMono, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+            Text(fmt1(displayScore), fontFamily = GeistMono, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
         }
     }
 
     SectionHead("Syarat nilai A")
     QCard {
-        RequirementRow("Surah wajib lulus", "20 surah", "${p.surahPassed} surah", p.surahPassed >= 20)
+        RequirementRow("Surah wajib lulus", "$minSurah surah", "${p.surahPassed} surah", p.surahPassed >= minSurah)
         Spacer(Modifier.height(10.dp))
         DividerLine()
         Spacer(Modifier.height(10.dp))
@@ -421,7 +448,7 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(10.dp))
         DividerLine()
         Spacer(Modifier.height(10.dp))
-        RequirementRow("Nilai rekomendasi", "85,0", fmt1(score), score >= 85)
+        RequirementRow("Nilai rekomendasi", "85,0", fmt1(recScore), recScore >= 85)
         Spacer(Modifier.height(12.dp))
         Text(
             "Syarat A ditetapkan Admin pada konfigurasi bobot. Bila salah satu syarat belum terpenuhi, huruf A diturunkan ke A-.",
@@ -438,13 +465,46 @@ fun MahasiswaNilaiScreen() {
                     .width(4.dp)
                     .height(36.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(cs.primary),
+                    .background(if (approved != null) ext.statusVerified.onContainer else cs.primary),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Menunggu Dosen Pengampu", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Text(
+                    if (approved != null) "Disahkan Dosen Pengampu" else "Menunggu Dosen Pengampu",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
                 Spacer(Modifier.height(2.dp))
-                Text("${Sample.classInfo.dosen}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(
+                    if (approved != null) {
+                        val who = approved.approvedBy.ifBlank { Sample.classInfo.dosen.ifBlank { "Dosen Pengampu" } }
+                        "$who · ${approved.approvedAt}"
+                    } else {
+                        Sample.classInfo.dosen.ifBlank { "Pengesahan akhir dilakukan oleh Dosen Pengampu kelas" }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+            if (approved != null) {
+                Spacer(Modifier.width(8.dp))
+                StatusPill("Disahkan", Tone.POSITIVE)
+            }
+        }
+        if (approved != null && (!approved.preNotes.isNullOrBlank() || !approved.postNotes.isNullOrBlank())) {
+            Spacer(Modifier.height(12.dp))
+            DividerLine()
+            Spacer(Modifier.height(10.dp))
+            if (!approved.preNotes.isNullOrBlank()) {
+                Text("Catatan tes tahsin awal", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                Text(approved.preNotes, style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (!approved.postNotes.isNullOrBlank()) {
+                Text("Catatan tes tahsin akhir", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                Text(approved.postNotes, style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
             }
         }
     }

@@ -170,7 +170,7 @@ fun MentorBimbinganScreen(
                         Text(p.student.name, fontSize = 14.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "${p.hadir}/${p.meetingsHeld} hadir · ${p.tugasDone}/4 tugas · ${p.surahPassed}/25 surah",
+                            "${p.hadir}/${p.meetingsHeld} hadir · ${p.tugasDone}/${p.tugasTotal} tugas · ${p.surahPassed}/25 surah",
                             fontSize = 11.sp,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -321,7 +321,7 @@ private fun MentorStudentSheet(
                     ScoreBarRow("Progres mentoring", w.mentor, mentor)
                 }
 
-                SectionHead("Kehadiran 7 pertemuan")
+                SectionHead("Kehadiran (${p.hadir} dari ${p.meetingsHeld} pertemuan)")
                 QCard { AttendanceStrip(p.attendance) }
 
                 SectionHead("Nilai Progres Mentoring")
@@ -402,12 +402,28 @@ fun MentorPresensiScreen(groupName: String) {
     val notes = remember { mutableStateMapOf<String, String>() }
     var noteFor by remember { mutableStateOf<Pair<String, AttendanceKind>?>(null) }
 
-    fun markFor(studentId: String): AttendanceKind =
-        marks["$meeting:$studentId"] ?: AttendanceKind.HADIR
-
     val session = sessions.firstOrNull { it.meeting == meeting }
         ?: sessions.firstOrNull()
         ?: AttendanceSession(meeting, "-", "Belum ada sesi", AttendanceKind.HADIR)
+    val savedAttendance = Sample.savedAttendance
+
+    fun markFor(studentId: String): AttendanceKind {
+        marks["$meeting:$studentId"]?.let { return it }
+        val sid = session.id
+        if (sid != null) {
+            savedAttendance["$sid:$studentId"]?.first?.let { savedKind ->
+                if (savedKind != AttendanceKind.BELUM) return savedKind
+            }
+        }
+        return AttendanceKind.HADIR
+    }
+
+    fun noteForStudent(studentId: String): String? {
+        notes["$meeting:$studentId"]?.let { return it }
+        val sid = session.id ?: return null
+        return savedAttendance["$sid:$studentId"]?.second
+    }
+
     val hadir = list.count { markFor(it.student.id) == AttendanceKind.HADIR }
 
     PageHead("Presensi", "$groupName · ${session.date} · Pertemuan ${session.meeting}")
@@ -443,7 +459,7 @@ fun MentorPresensiScreen(groupName: String) {
                         Text(p.student.name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(2.dp))
                         Text(p.student.nim, fontFamily = GeistMono, fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
-                        val note = notes["$meeting:${p.student.id}"]
+                        val note = noteForStudent(p.student.id)
                         if (!note.isNullOrBlank()) {
                             Spacer(Modifier.height(2.dp))
                             Text(note, fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -503,7 +519,7 @@ fun MentorPresensiScreen(groupName: String) {
                             sessionId = sid,
                             studentId = studentId,
                             status = markFor(p.student.id).name,
-                            notes = notes["$meeting:${p.student.id}"],
+                            notes = noteForStudent(p.student.id),
                         )
                         if (res.isFailure) failed = res.exceptionOrNull()?.message
                     }

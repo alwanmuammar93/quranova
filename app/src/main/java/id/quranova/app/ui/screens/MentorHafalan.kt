@@ -530,10 +530,14 @@ fun MentorForumScreen(groupName: String) {
         }
     }
 
-    PageHead("Forum & tugas", "$groupName · Tugas pertemuan 7")
+    PageHead("Forum & tugas", "$groupName · ${Sample.assignments.size} tugas · ${Sample.materials.size} materi")
     Text(
-        "$submittedCount dari ${p.size} tugas terkumpul. Belum mengirim: " +
-            missing.joinToString(", ") { it.student.name.substringBefore(' ') } + ".",
+        when {
+            Sample.assignments.isEmpty() -> "Belum ada tugas aktif pada kelompok $groupName."
+            missing.isEmpty() -> "Seluruh ${p.size} mahasiswa sudah mengumpulkan tugas."
+            else -> "$submittedCount dari ${p.size} tugas terkumpul. Belum mengirim: " +
+                missing.joinToString(", ") { it.student.name.substringBefore(' ') } + "."
+        },
         fontSize = 13.sp,
         lineHeight = 19.sp,
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
