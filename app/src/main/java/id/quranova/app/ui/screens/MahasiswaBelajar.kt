@@ -287,9 +287,33 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
         QuizDialog(
             quiz = quiz,
             onClose = { openQuiz = null },
-            onFinish = { score ->
-                quizScores[quiz.id] = score
-                openQuiz = null
+            onFinish = { score, correct, answers ->
+                val profile = Live.profile
+                val qid = quiz.id.toLongOrNull()
+                if (profile != null && qid != null && quiz.questions.isNotEmpty()) {
+                    scope.launch {
+                        RepoWrite.submitQuizAttempt(
+                            quizId = qid,
+                            studentId = profile.id,
+                            answers = answers,
+                            correctCount = correct,
+                            totalQuestions = quiz.questions.size,
+                            score = score,
+                        ).onSuccess {
+                            quizScores[quiz.id] = score
+                            Live.quizzes = Live.quizzes.map {
+                                if (it.id == quiz.id) it.copy(done = true, score = score) else it
+                            }
+                            openQuiz = null
+                            Toast.makeText(context, "Nilai kuis (${fmtScore(score)}) tersimpan", Toast.LENGTH_SHORT).show()
+                            Sync.refresh(profile)
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menyimpan hasil kuis", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    openQuiz = null
+                }
             },
         )
     }
@@ -1074,7 +1098,28 @@ private fun VersionRow(version: String, note: String, isCurrent: Boolean) {
 }
 
 @Composable
-private fun QuizDialog(quiz: Quiz, onClose: () -> Unit, onFinish: (Double) -> Unit) {
+private fun QuizDialog(
+    quiz: Quiz,
+    onClose: () -> Unit,
+    onFinish: (Double, Int, List<Int>) -> Unit,
+) {
+    if (quiz.questions.isEmpty()) {
+        Sheet(onClose = onClose) {
+            Text("Kuis latihan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Text(quiz.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Soal untuk kuis ini belum tersedia. Hubungi Pementor untuk menambahkan soal ke Bank Soal lalu publikasikan ulang kuis.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+            SecondaryButton("Tutup", onClick = onClose)
+        }
+        return
+    }
+
     var index by remember { mutableStateOf(0) }
     var answers by remember { mutableStateOf(List(quiz.questions.size) { -1 }) }
     var finished by remember { mutableStateOf(false) }
@@ -1100,7 +1145,7 @@ private fun QuizDialog(quiz: Quiz, onClose: () -> Unit, onFinish: (Double) -> Un
                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            PrimaryButton("Tutup", onClick = { onFinish(score) })
+            PrimaryButton("Simpan & tutup", onClick = { onFinish(score, correct, answers) })
         } else {
             val q = quiz.questions[index]
             Row(verticalAlignment = Alignment.CenterVertically) {

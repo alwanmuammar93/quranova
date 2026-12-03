@@ -156,6 +156,10 @@ data class QuestionDto(
     val id: Long,
     @SerialName("topic_category") val topic: String,
     @SerialName("question_text") val question: String,
+    @SerialName("option_a") val optionA: String = "Opsi A",
+    @SerialName("option_b") val optionB: String = "Opsi B",
+    @SerialName("option_c") val optionC: String = "Opsi C",
+    @SerialName("option_d") val optionD: String = "Opsi D",
     @SerialName("correct_option") val correct: String,
     @SerialName("is_active") val active: Boolean = true,
 )
@@ -200,15 +204,35 @@ data class QuizDto(
     val id: Long,
     @SerialName("class_group_id") val groupId: Long,
     val title: String,
+    val description: String? = null,
     @SerialName("duration_minutes") val duration: Int,
     @SerialName("start_time") val start: String,
     @SerialName("end_time") val end: String,
 )
 
 @Serializable
+data class QuizItemDto(
+    val id: Long,
+    @SerialName("quiz_id") val quizId: Long,
+    @SerialName("question_id") val questionId: Long,
+    @SerialName("order_no") val orderNo: Int,
+)
+
+@Serializable
+data class QuizAttemptDto(
+    val id: Long,
+    @SerialName("quiz_id") val quizId: Long,
+    @SerialName("student_id") val studentId: Long,
+    @SerialName("correct_count") val correctCount: Int = 0,
+    @SerialName("total_questions") val totalQuestions: Int = 0,
+    @SerialName("auto_score") val autoScore: Double = 0.0,
+)
+
+@Serializable
 data class FinalGradeDto(
     @SerialName("student_id") val studentId: Long,
     @SerialName("class_group_id") val classGroupId: Long,
+    @SerialName("mentor_progress_score") val mentorScore: Double? = null,
     @SerialName("final_approved_score") val score: Double? = null,
     @SerialName("final_grade_letter") val letter: String? = null,
     @SerialName("approval_status") val status: String = "DRAFT",
@@ -309,5 +333,19 @@ object Repo {
         return db().from("quizzes").select {
             filter { isIn("class_group_id", groupIds) }
         }.decodeList<QuizDto>()
+    }
+
+    suspend fun quizItems(quizIds: List<Long>): List<QuizItemDto> {
+        if (quizIds.isEmpty()) return emptyList()
+        return db().from("quiz_items").select {
+            filter { isIn("quiz_id", quizIds) }
+        }.decodeList<QuizItemDto>()
+    }
+
+    suspend fun quizAttempts(quizIds: List<Long>): List<QuizAttemptDto> {
+        if (quizIds.isEmpty()) return emptyList()
+        return db().from("quiz_attempts").select {
+            filter { isIn("quiz_id", quizIds) }
+        }.decodeList<QuizAttemptDto>()
     }
 }

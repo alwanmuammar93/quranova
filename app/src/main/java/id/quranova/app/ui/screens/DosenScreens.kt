@@ -754,11 +754,16 @@ fun DosenBankSoalScreen(classShort: String, groupIdOverride: Long? = null) {
                             createdBy = profile.id,
                             topic = item.topic,
                             question = item.question,
+                            optionA = item.options.getOrElse(0) { "Opsi A" },
+                            optionB = item.options.getOrElse(1) { "Opsi B" },
+                            optionC = item.options.getOrElse(2) { "Opsi C" },
+                            optionD = item.options.getOrElse(3) { "Opsi D" },
                             answer = item.answer,
                         ).onSuccess {
                             Sync.refresh(profile)
                             tab = "Semua"
                             addQuestion = false
+                            Toast.makeText(context, "Soal tersimpan ke Bank Soal", Toast.LENGTH_SHORT).show()
                         }.onFailure {
                             Toast.makeText(context, it.message ?: "Gagal menyimpan soal", Toast.LENGTH_LONG).show()
                         }
@@ -788,9 +793,11 @@ fun DosenBankSoalScreen(classShort: String, groupIdOverride: Long? = null) {
                             durationMin = quiz.durationMin,
                             startIso = now.toString(),
                             endIso = now.plusDays(7).toString(),
+                            questions = questions,
                         ).onSuccess {
                             Sync.refresh(profile)
                             createQuiz = false
+                            Toast.makeText(context, "Kuis berhasil dipublikasikan", Toast.LENGTH_SHORT).show()
                         }.onFailure {
                             Toast.makeText(context, it.message ?: "Gagal membuat kuis", Toast.LENGTH_LONG).show()
                         }
@@ -807,13 +814,21 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
     val topicOptions = listOf("Tajwid", "Sirah", "Fikih", "Akhlak", "Tauhid")
     var topic by remember { mutableStateOf(topicOptions.first()) }
     var question by remember { mutableStateOf("") }
+    var optA by remember { mutableStateOf("") }
+    var optB by remember { mutableStateOf("") }
+    var optC by remember { mutableStateOf("") }
+    var optD by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("A") }
     var active by remember { mutableStateOf(true) }
-    val valid = question.trim().isNotEmpty()
+    val valid = question.trim().isNotEmpty() &&
+        optA.trim().isNotEmpty() &&
+        optB.trim().isNotEmpty() &&
+        optC.trim().isNotEmpty() &&
+        optD.trim().isNotEmpty()
 
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(18.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp)) {
                 Text("Tambah soal", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
                 Text("Topik", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
@@ -821,6 +836,14 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
                 FilterChips(topicOptions, topic, { topic = it })
                 Spacer(Modifier.height(12.dp))
                 QField("Pertanyaan", question, { question = it }, "Tulis pertanyaan pilihan ganda…")
+                Spacer(Modifier.height(10.dp))
+                QField("Opsi A", optA, { optA = it }, "Jawaban A")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi B", optB, { optB = it }, "Jawaban B")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi C", optC, { optC = it }, "Jawaban C")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi D", optD, { optD = it }, "Jawaban D")
                 Spacer(Modifier.height(12.dp))
                 Text("Kunci jawaban", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
@@ -832,7 +855,17 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
                     "Simpan soal",
-                    onClick = { onSave(QuestionItem(topic, question.trim(), active, answer)) },
+                    onClick = {
+                        onSave(
+                            QuestionItem(
+                                topic = topic,
+                                question = question.trim(),
+                                active = active,
+                                answer = answer,
+                                options = listOf(optA.trim(), optB.trim(), optC.trim(), optD.trim()),
+                            ),
+                        )
+                    },
                     enabled = valid,
                 )
                 Spacer(Modifier.height(8.dp))

@@ -126,6 +126,7 @@ object Sync {
                 members = wl.count { it.groupId == g.id && it.isRegistered },
                 combined = g.combined,
                 classCode = classes.firstOrNull { it.id == g.classId }?.let { shortClass(it.code) } ?: "",
+                classId = g.classId,
             )
         }
         Live.mentorGroups = Live.groups
@@ -221,10 +222,14 @@ object Sync {
             Live.weightSiakad = w.siakad
         }
 
-        Live.approvedGrades = runCatching { Repo.finalGrades() }.getOrDefault(emptyList())
+        val finalGradeRows = runCatching { Repo.finalGrades() }.getOrDefault(emptyList())
+        Live.approvedGrades = finalGradeRows
             .filter { it.status == "APPROVED" }
             .map { it.studentId }
             .toSet()
+        val mentorScoreByStudent = finalGradeRows
+            .mapNotNull { g -> g.mentorScore?.let { g.studentId to it } }
+            .toMap()
 
         val materials = Repo.materials(myGroupIds)
         Live.materials = materials.sortedBy { it.meeting }.map { m ->
@@ -385,22 +390,69 @@ object Sync {
             )
         }
 
-        Live.questionBank = runCatching { Repo.questions() }.getOrDefault(emptyList())
-            .map { QuestionItem(it.topic, it.question, it.active, it.correct) }
+        val questionRows = runCatching { Repo.questions() }.getOrDefault(emptyList())
+        val questionById = questionRows.associateBy { it.id }
+        Live.questionBank = questionRows.map {
+            QuestionItem(
+                topic = it.topic,
+                question = it.question,
+                active = it.active,
+                answer = it.correct,
+                id = it.id,
+                options = listOf(it.optionA, it.optionB, it.optionC, it.optionD),
+            )
+        }
 
-        Live.quizzes = runCatching { Repo.quizzes(myGroupIds) }.getOrDefault(emptyList())
-            .map { q ->
-                Quiz(
-                    id = q.id.toString(),
-                    title = q.title,
-                    questions = emptyList(),
-                    durationMin = q.duration,
-                    window = "${fmtDate(q.start)} – ${fmtDate(q.end)}",
-                    done = false,
-                )
-            }
+        val quizRows = runCatching { Repo.quizzes(myGroupIds) }.getOrDefault(emptyList())
+        val quizIds = quizRows.map { it.id }
+        val quizItems = runCatching { Repo.quizItems(quizIds) }.getOrDefault(emptyList())
+        val quizAttempts = runCatching { Repo.quizAttempts(quizIds) }.getOrDefault(emptyList())
+        val myAttemptByQuiz = quizAttempts
+            .filter { it.studentId == profile.id }
+            .associateBy { it.quizId }
 
-        Live.progress = buildProgress(Live.students, sessions, records, assignments, subs, mems)
+        Live.quizzes = quizRows.map { q ->
+            val linkedQuestions = quizItems
+                .filter { it.quizId == q.id }
+                .sortedBy { it.orderNo }
+                .mapNotNull { item ->
+                    val dto = questionById[item.questionId] ?: return@mapNotNull null
+                    val correctIdx = when (dto.correct.uppercase()) {
+                        "B" -> 1
+                        "C" -> 2
+                        "D" -> 3
+                        else -> 0
+                    }
+                    QuizQuestion(
+                        text = dto.question,
+                        options = listOf(dto.optionA, dto.optionB, dto.optionC, dto.optionD),
+                        correct = correctIdx,
+                    )
+                }
+            val resolvedQuestions = linkedQuestions.ifEmpty { decodeQuizSnapshot(q.description) }
+            val myAttempt = myAttemptByQuiz[q.id]
+            Quiz(
+                id = q.id.toString(),
+                title = q.title,
+                questions = resolvedQuestions,
+                durationMin = q.duration,
+                window = "${fmtDate(q.start)} – ${fmtDate(q.end)}",
+                done = myAttempt != null,
+                score = myAttempt?.autoScore,
+            )
+        }
+
+        Live.progress = buildProgress(
+            students = Live.students,
+            sessions = sessions,
+            records = records,
+            assignments = assignments,
+            subs = subs,
+            mems = mems,
+            quizzes = quizRows,
+            attempts = quizAttempts,
+            mentorScores = mentorScoreByStudent,
+        )
         Live.synced = true
     }.onFailure { e ->
         Live.lastError = e.message ?: "Gagal memuat data"
@@ -415,9 +467,11 @@ object Sync {
         assignments: List<AssignmentDto>,
         subs: List<SubmissionDto>,
         mems: List<MemorizationDto>,
+        quizzes: List<QuizDto>,
+        attempts: List<QuizAttemptDto>,
+        mentorScores: Map<Long, Double>,
     ): List<Progress> {
         if (students.isEmpty()) return emptyList()
-        val totalSessions = sessions.size
         return students.map { st ->
             val sid = st.id.toLongOrNull()
             val myRecords = records.filter { it.studentId == sid }
@@ -432,6 +486,8 @@ object Sync {
             val myMem = mems.filter { it.studentId == sid }
             val passed = myMem.count { it.isPassed }
             val memScores = myMem.mapNotNull { it.score }
+            val myAttempts = attempts.filter { it.studentId == sid }
+            val avgQuiz = if (myAttempts.isEmpty()) 0.0 else myAttempts.map { it.autoScore }.average()
 
             Progress(
                 student = st,
@@ -439,12 +495,12 @@ object Sync {
                 tugasDone = latest.size,
                 tugasTotal = assignments.size.coerceAtLeast(1),
                 avgAssignment = if (graded.isEmpty()) 0.0 else graded.average(),
-                quizDone = 0,
-                quizTotal = 0,
-                avgQuiz = 0.0,
+                quizDone = myAttempts.size,
+                quizTotal = quizzes.size,
+                avgQuiz = avgQuiz,
                 surahPassed = passed,
                 avgHafalan = if (memScores.isEmpty()) 0.0 else memScores.average(),
-                mentorScore = if (totalSessions == 0) 0.0 else 0.0,
+                mentorScore = sid?.let { mentorScores[it] } ?: 0.0,
             )
         }
     }

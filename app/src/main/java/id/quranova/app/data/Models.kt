@@ -46,6 +46,7 @@ data class Group(
     val members: Int,
     val combined: Boolean = false,
     val classCode: String = "",
+    val classId: Long? = null,
 )
 
 data class Student(
@@ -268,6 +269,8 @@ data class QuestionItem(
     val question: String,
     val active: Boolean,
     val answer: String,
+    val id: Long? = null,
+    val options: List<String> = emptyList(),
 )
 
 data class WhitelistEntry(
