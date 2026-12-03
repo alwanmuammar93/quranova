@@ -113,80 +113,125 @@ fun QTopBar(
     userName: String = "",
 ) {
     val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
-    Column(
+    Box(
         Modifier
             .fillMaxWidth()
             .clip(headerShape)
-            .background(QBrush.hero)
-            .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .background(QBrush.hero),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo_quranova_mark),
-                contentDescription = "Logo QURANOVA",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(HeroOnDarkPrimary)
-                    .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
+        // Aksen garis putih abstrak tipis agar curved header terlihat lebih hidup tanpa mengganggu keterbacaan.
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            val thin = 1.25.dp.toPx()
+            val hair = 0.9.dp.toPx()
+
+            // Lengkungan abstrak halus 1 (kanan atas menyapu ke tengah bawah)
+            val wave1 = Path().apply {
+                moveTo(w * 0.42f, -h * 0.12f)
+                cubicTo(w * 0.56f, h * 0.52f, w * 0.78f, h * 0.18f, w * 1.06f, h * 0.72f)
+            }
+            drawPath(
+                path = wave1,
+                color = HeroOnDarkPrimary.copy(alpha = 0.11f),
+                style = Stroke(width = thin, cap = StrokeCap.Round),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+
+            // Lengkungan gema paralel 2 (sedikit bergeser agar terasa berlapis)
+            val wave2 = Path().apply {
+                moveTo(w * 0.54f, -h * 0.15f)
+                cubicTo(w * 0.68f, h * 0.58f, w * 0.86f, h * 0.34f, w * 1.08f, h * 0.94f)
+            }
+            drawPath(
+                path = wave2,
+                color = HeroOnDarkPrimary.copy(alpha = 0.07f),
+                style = Stroke(width = hair, cap = StrokeCap.Round),
+            )
+
+            // Busur halus di sudut kiri bawah (keseimbangan visual ringan)
+            val arcLeft = Path().apply {
+                moveTo(-w * 0.04f, h * 0.68f)
+                cubicTo(w * 0.10f, h * 0.54f, w * 0.24f, h * 0.86f, w * 0.36f, h * 1.08f)
+            }
+            drawPath(
+                path = arcLeft,
+                color = HeroOnDarkPrimary.copy(alpha = 0.08f),
+                style = Stroke(width = hair, cap = StrokeCap.Round),
+            )
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Hallo",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = HeroOnDarkSecondary,
-                    maxLines = 1,
+                Image(
+                    painter = painterResource(id = R.drawable.logo_quranova_mark),
+                    contentDescription = "Logo QURANOVA",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(HeroOnDarkPrimary)
+                        .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
                 )
-                Text(
-                    text = userName.ifBlank { "QURANOVA" },
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = HeroOnDarkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+                ) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HeroOnDarkSecondary.copy(alpha = 0.88f),
+                        text = "Hallo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = HeroOnDarkSecondary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = userName.ifBlank { "QURANOVA" },
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = HeroOnDarkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (onSubtitleClick != null) {
-                        Spacer(Modifier.width(4.dp))
-                        Text("▾", style = MaterialTheme.typography.labelSmall, color = HeroOnDarkPrimary)
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HeroOnDarkSecondary.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (onSubtitleClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            Text("▾", style = MaterialTheme.typography.labelSmall, color = HeroOnDarkPrimary)
+                        }
                     }
                 }
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(HeroChipBg)
-                    .border(1.dp, HeroOnDarkPrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                    .clickable(onClick = onMenu),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = "Buka menu",
-                    tint = HeroOnDarkPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(HeroChipBg)
+                        .border(1.dp, HeroOnDarkPrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                        .clickable(onClick = onMenu),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = "Buka menu",
+                        tint = HeroOnDarkPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
