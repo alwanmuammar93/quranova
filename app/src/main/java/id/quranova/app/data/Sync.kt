@@ -93,9 +93,13 @@ object Sync {
 
         val scopedGroups = groups.filter { it.id in myGroupIds }
 
-        if (classes.isNotEmpty()) {
-            val cls = classes.firstOrNull { it.id == scopedGroups.firstOrNull()?.classId } ?: classes.first()
-            Live.classes = classes.map { c ->
+        val scopedClasses = when (profile.role) {
+            Role.DOSEN -> classes.filter { it.dosenId == profile.id }.ifEmpty { classes }
+            else -> classes
+        }
+        if (scopedClasses.isNotEmpty()) {
+            val cls = scopedClasses.firstOrNull { it.id == scopedGroups.firstOrNull()?.classId } ?: scopedClasses.first()
+            Live.classes = scopedClasses.map { c ->
                 ClassInfo(
                     code = c.code,
                     short = shortClass(c.code),
@@ -107,28 +111,29 @@ object Sync {
                 )
             }
             Live.classInfo = Live.classes.first { it.code == cls.code }
+        } else {
+            Live.classes = emptyList()
         }
 
-        if (scopedGroups.isNotEmpty()) {
-            Live.groups = scopedGroups.map { g ->
-                Group(
-                    id = g.id.toString(),
-                    name = g.name,
-                    gender = if (g.gender == "IKHWAN") Gender.IKHWAN else Gender.AKHWAT,
-                    mentor = g.mentorId?.let { byId[it]?.fullName } ?: "-",
-                    mentorPhone = g.mentorId?.let { byId[it]?.phone } ?: "",
-                    pj = g.pjId?.let { byId[it]?.fullName } ?: "-",
-                    members = wl.count { it.groupId == g.id && it.isRegistered },
-                    combined = g.combined,
-                    classCode = classes.firstOrNull { it.id == g.classId }?.code ?: "",
-                )
-            }
-            Live.mentorGroups = Live.groups
+        Live.groups = scopedGroups.map { g ->
+            Group(
+                id = g.id.toString(),
+                name = g.name,
+                gender = if (g.gender == "IKHWAN") Gender.IKHWAN else Gender.AKHWAT,
+                mentor = g.mentorId?.let { byId[it]?.fullName } ?: "-",
+                mentorPhone = g.mentorId?.let { byId[it]?.phone } ?: "",
+                pj = g.pjId?.let { byId[it]?.fullName } ?: "-",
+                members = wl.count { it.groupId == g.id && it.isRegistered },
+                combined = g.combined,
+                classCode = classes.firstOrNull { it.id == g.classId }?.let { shortClass(it.code) } ?: "",
+            )
         }
+        Live.mentorGroups = Live.groups
 
         val students = wl.filter { it.registeredUserId != null && it.groupId in myGroupIds }
             .mapNotNull { w ->
                 val g = scopedGroups.firstOrNull { it.id == w.groupId } ?: return@mapNotNull null
+                val clsShort = classes.firstOrNull { it.id == (w.classId ?: g.classId) }?.let { shortClass(it.code) } ?: ""
                 Student(
                     id = w.registeredUserId.toString(),
                     nim = w.nim,
@@ -137,9 +142,10 @@ object Sync {
                     group = g.name,
                     isPj = w.isPj,
                     registered = w.isRegistered,
+                    classCode = clsShort,
                 )
             }
-        if (students.isNotEmpty()) Live.students = students
+        Live.students = students
 
         // Kelompok aktif pengguna: dipakai alur setor hafalan, booking PJ, dan unggah materi.
         val myWhitelist = wl.firstOrNull { it.registeredUserId == profile.id }
@@ -210,40 +216,36 @@ object Sync {
             .toSet()
 
         val materials = Repo.materials(myGroupIds)
-        if (materials.isNotEmpty()) {
-            Live.materials = materials.sortedBy { it.meeting }.map { m ->
-                Material(
-                    meeting = m.meeting,
-                    title = m.title,
-                    summary = m.content ?: "",
-                    date = fmtDate(m.createdAt),
-                    file = m.fileUrl?.substringAfterLast('/') ?: "-",
-                    url = m.fileUrl,
-                )
-            }
+        Live.materials = materials.sortedBy { it.meeting }.map { m ->
+            Material(
+                meeting = m.meeting,
+                title = m.title,
+                summary = m.content ?: "",
+                date = fmtDate(m.createdAt),
+                file = m.fileUrl?.substringAfterLast('/') ?: "-",
+                url = m.fileUrl,
+            )
         }
 
         val assignments = Repo.assignments(myGroupIds)
         val subs = Repo.submissions(assignments.map { it.id })
         val myLatest = subs.filter { it.studentId == profile.id && it.isLatest }.associateBy { it.assignmentId }
-        if (assignments.isNotEmpty()) {
-            Live.assignments = assignments.map { a ->
-                val s = myLatest[a.id]
-                Assignment(
-                    id = a.id.toString(),
-                    title = a.title,
-                    meeting = materials.firstOrNull { it.id == a.materialId }?.meeting ?: 0,
-                    due = fmtDate(a.dueDate),
-                    dueNote = "Tenggat",
-                    instructions = a.instructions,
-                    submitted = s != null,
-                    version = s?.version ?: 0,
-                    score = s?.score,
-                    feedback = s?.feedback,
-                    summary = s?.summary,
-                    fileUrl = s?.fileUrl,
-                )
-            }
+        Live.assignments = assignments.map { a ->
+            val s = myLatest[a.id]
+            Assignment(
+                id = a.id.toString(),
+                title = a.title,
+                meeting = materials.firstOrNull { it.id == a.materialId }?.meeting ?: 0,
+                due = fmtDate(a.dueDate),
+                dueNote = "Tenggat",
+                instructions = a.instructions,
+                submitted = s != null,
+                version = s?.version ?: 0,
+                score = s?.score,
+                feedback = s?.feedback,
+                summary = s?.summary,
+                fileUrl = s?.fileUrl,
+            )
         }
 
         if (profile.role != Role.MAHASISWA && profile.role != Role.PJ) {
@@ -273,11 +275,13 @@ object Sync {
         }
         val surahById = Live.surahs.associateBy { it.id }
         if (targetStudentId != null) {
-            val mine = mems.filter { it.studentId == targetStudentId }
-            if (mine.isNotEmpty()) {
-                Live.memorizations = mine.map { m ->
+            val mineBySurah = mems.filter { it.studentId == targetStudentId }
+                .associateBy { surahById[it.surahId]?.number ?: 0 }
+            Live.memorizations = Live.surahs.sortedBy { it.number }.map { s ->
+                val m = mineBySurah[s.number]
+                if (m != null) {
                     Memorization(
-                        surah = surahById[m.surahId]?.number ?: 0,
+                        surah = s.number,
                         status = memStatusOf(m.status),
                         score = m.score,
                         note = m.notes,
@@ -285,8 +289,13 @@ object Sync {
                         videoUrl = m.videoUrl,
                         videoPath = m.videoPath,
                     )
-                }.sortedBy { it.surah }
+                } else {
+                    Memorization(surah = s.number, status = MemorizationStatus.BELUM_SETOR)
+                }
             }
+        } else {
+            Live.memorizations = Live.surahs.sortedBy { it.number }
+                .map { Memorization(surah = it.number, status = MemorizationStatus.BELUM_SETOR) }
         }
 
         if (profile.role != Role.MAHASISWA && profile.role != Role.PJ) {
@@ -311,9 +320,9 @@ object Sync {
 
         val sessions = Repo.sessions(myGroupIds)
         val records = Repo.attendanceRecords(sessions.map { it.id })
-        if (sessions.isNotEmpty() && targetStudentId != null) {
+        Live.attendanceSessions = if (targetStudentId != null) {
             val mine = records.filter { it.studentId == targetStudentId }.associateBy { it.sessionId }
-            Live.attendanceSessions = sessions.sortedBy { it.meeting }.map { s ->
+            sessions.sortedBy { it.meeting }.map { s ->
                 AttendanceSession(
                     meeting = s.meeting,
                     date = fmtDate(s.date),
@@ -323,66 +332,61 @@ object Sync {
                     id = s.id,
                 )
             }
+        } else {
+            emptyList()
         }
 
         val slots = Repo.slots()
         val bookings = Repo.bookings(myGroupIds)
-        if (slots.isNotEmpty()) {
-            val activeBySlot = bookings.filter { it.status == "ACTIVE" }.associateBy { it.slotId }
-            Live.slots.clear()
-            Live.slots.addAll(slots.sortedWith(compareBy({ it.date }, { it.start })).map { s ->
-                Slot(
-                    id = s.id.toString(),
-                    mentor = byId[s.mentorId]?.fullName ?: "-",
-                    day = dayName(s.date),
-                    date = fmtDate(s.date),
-                    time = "${fmtTime(s.start)}–${fmtTime(s.end)}",
-                    subuh = s.subuh,
-                    takenBy = activeBySlot[s.id]?.let { b -> groups.firstOrNull { it.id == b.groupId }?.name },
-                    published = s.status == "AVAILABLE",
-                    mentorId = s.mentorId,
-                    gender = if (s.gender == "IKHWAN") Gender.IKHWAN else Gender.AKHWAT,
-                    status = s.status,
-                    isoDate = s.date,
-                    start = s.start,
-                    end = s.end,
-                    number = s.number,
-                )
-            })
-        }
-        if (bookings.isNotEmpty()) {
-            Live.bookings = bookings.map { b ->
-                val slot = slots.firstOrNull { it.id == b.slotId }
-                Booking(
-                    id = b.id.toString(),
-                    mentor = slot?.mentorId?.let { byId[it]?.fullName } ?: "-",
-                    date = slot?.let { fmtDate(it.date) } ?: "-",
-                    time = slot?.let { "${fmtTime(it.start)}–${fmtTime(it.end)}" } ?: "-",
-                    status = if (b.status == "ACTIVE") "Aktif" else "Dibatalkan",
-                    note = b.cancelReason ?: "",
-                    slotId = b.slotId,
-                    groupId = b.groupId,
-                    rawStatus = b.status,
-                )
-            }
+        val activeBySlot = bookings.filter { it.status == "ACTIVE" }.associateBy { it.slotId }
+        Live.slots.clear()
+        Live.slots.addAll(slots.sortedWith(compareBy({ it.date }, { it.start })).map { s ->
+            Slot(
+                id = s.id.toString(),
+                mentor = byId[s.mentorId]?.fullName ?: "-",
+                day = dayName(s.date),
+                date = fmtDate(s.date),
+                time = "${fmtTime(s.start)}–${fmtTime(s.end)}",
+                subuh = s.subuh,
+                takenBy = activeBySlot[s.id]?.let { b -> groups.firstOrNull { it.id == b.groupId }?.name },
+                published = s.status == "AVAILABLE",
+                mentorId = s.mentorId,
+                gender = if (s.gender == "IKHWAN") Gender.IKHWAN else Gender.AKHWAT,
+                status = s.status,
+                isoDate = s.date,
+                start = s.start,
+                end = s.end,
+                number = s.number,
+            )
+        })
+        Live.bookings = bookings.map { b ->
+            val slot = slots.firstOrNull { it.id == b.slotId }
+            Booking(
+                id = b.id.toString(),
+                mentor = slot?.mentorId?.let { byId[it]?.fullName } ?: "-",
+                date = slot?.let { fmtDate(it.date) } ?: "-",
+                time = slot?.let { "${fmtTime(it.start)}–${fmtTime(it.end)}" } ?: "-",
+                status = if (b.status == "ACTIVE") "Aktif" else "Dibatalkan",
+                note = b.cancelReason ?: "",
+                slotId = b.slotId,
+                groupId = b.groupId,
+                rawStatus = b.status,
+            )
         }
 
-        Repo.questions().takeIf { it.isNotEmpty() }?.let { rows ->
-            Live.questionBank = rows.map { QuestionItem(it.topic, it.question, it.active, it.correct) }
-        }
+        Live.questionBank = runCatching { Repo.questions() }.getOrDefault(emptyList())
+            .map { QuestionItem(it.topic, it.question, it.active, it.correct) }
 
-        runCatching { Repo.quizzes(myGroupIds) }.getOrDefault(emptyList())
-            .takeIf { it.isNotEmpty() }?.let { rows ->
-                Live.quizzes = rows.map { q ->
-                    Quiz(
-                        id = q.id.toString(),
-                        title = q.title,
-                        questions = emptyList(),
-                        durationMin = q.duration,
-                        window = "${fmtDate(q.start)} – ${fmtDate(q.end)}",
-                        done = false,
-                    )
-                }
+        Live.quizzes = runCatching { Repo.quizzes(myGroupIds) }.getOrDefault(emptyList())
+            .map { q ->
+                Quiz(
+                    id = q.id.toString(),
+                    title = q.title,
+                    questions = emptyList(),
+                    durationMin = q.duration,
+                    window = "${fmtDate(q.start)} – ${fmtDate(q.end)}",
+                    done = false,
+                )
             }
 
         Live.progress = buildProgress(Live.students, sessions, records, assignments, subs, mems)
@@ -401,7 +405,7 @@ object Sync {
         subs: List<SubmissionDto>,
         mems: List<MemorizationDto>,
     ): List<Progress> {
-        if (students.isEmpty()) return Live.progress
+        if (students.isEmpty()) return emptyList()
         val totalSessions = sessions.size
         return students.map { st ->
             val sid = st.id.toLongOrNull()

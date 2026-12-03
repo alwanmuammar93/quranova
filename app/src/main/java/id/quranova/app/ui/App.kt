@@ -102,13 +102,13 @@ private val mentorScreens = listOf(
     ScreenDef("presensi", "Presensi", "Presensi", Icons.Rounded.CheckCircle),
     ScreenDef("hafalan", "Hafalan", "Setoran hafalan", Icons.Rounded.Star),
     ScreenDef("forum", "Forum", "Forum & tugas", Icons.Rounded.Home),
+    ScreenDef("soal", "Bank soal", "Bank soal & kuis", Icons.Rounded.Settings),
 )
 
 private val dosenScreens = listOf(
     ScreenDef("ringkasan", "Ringkasan", "Ringkasan kelas", Icons.Rounded.Home),
     ScreenDef("kelas", "Kelas & PJ", "Kelas & PJ", Icons.Rounded.Person),
     ScreenDef("nilai", "Nilai", "Rekap nilai", Icons.Rounded.CheckCircle),
-    ScreenDef("soal", "Bank soal", "Bank soal", Icons.AutoMirrored.Rounded.List),
 )
 
 private val adminScreens = listOf(
@@ -160,7 +160,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
     val screens = screensFor(role)
     val current = screens.firstOrNull { it.key == screenKey }
     val user = Sample.userFor(role)
-    val activeClass = Sample.classes.firstOrNull { it.short == classShort } ?: Sample.classInfo
+    val activeClass = Sample.classes.firstOrNull { it.short == classShort }
+        ?: Sample.classes.firstOrNull()
+        ?: Sample.classInfo
     val activeGroup = Sample.mentorGroups.firstOrNull { it.name == groupName }
         ?: Sample.mentorGroups.firstOrNull()
         ?: id.quranova.app.data.Group(
@@ -175,9 +177,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
 
     val subtitle = when (role) {
         Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short}"
-        Role.PJ -> "Akhwat 1 · PJ Kelas"
+        Role.PJ -> "${Sample.myGroupName.ifBlank { "Akhwat 1" }} · PJ Kelas"
         Role.PEMENTOR -> activeGroup.name
-        Role.DOSEN -> "${Sample.classInfo.name} · ${activeClass.short}"
+        Role.DOSEN -> "${activeClass.name} · ${activeClass.short}"
         Role.ADMIN -> "Panel Admin · ${Sample.classInfo.year}"
     }
     val contextLine = when (role) {
@@ -267,6 +269,10 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                             "presensi" -> MentorPresensiScreen(activeGroup.name)
                             "hafalan" -> MentorHafalanScreen(activeGroup.name)
                             "forum" -> MentorForumScreen(activeGroup.name)
+                            "soal" -> DosenBankSoalScreen(
+                                classShort = activeGroup.name,
+                                groupIdOverride = activeGroup.id.toLongOrNull(),
+                            )
                             "jadwal" -> MentorSlotScreen(activeGroup.name)
                             else -> MentorBimbinganScreen(
                                 groupName = activeGroup.name,
@@ -278,11 +284,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                         Role.DOSEN -> when (screenKey) {
                             "kelas" -> DosenKelasScreen(activeClass.short)
                             "nilai" -> DosenNilaiScreen(activeClass.short)
-                            "soal" -> DosenBankSoalScreen(activeClass.short)
                             else -> DosenOverviewScreen(
                                 classShort = activeClass.short,
                                 onOpenNilai = { screenKey = "nilai" },
-                                onOpenSoal = { screenKey = "soal" },
                                 onOpenKelas = { screenKey = "kelas" },
                             )
                         }

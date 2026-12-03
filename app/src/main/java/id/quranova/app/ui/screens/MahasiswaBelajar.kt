@@ -62,6 +62,7 @@ import id.quranova.app.data.Sample
 import id.quranova.app.data.Surah
 import id.quranova.app.data.Sync
 import id.quranova.app.ui.components.DividerLine
+import id.quranova.app.ui.components.EmptyFrame
 import id.quranova.app.ui.components.FilterChips
 import id.quranova.app.ui.components.PageHead
 import id.quranova.app.ui.components.PrimaryButton
@@ -104,49 +105,56 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
 
     when (tab) {
         "Materi" -> {
-            Text(
-                if (Sample.materials.isEmpty()) "Belum ada materi dari Pementor"
-                else "${Sample.materials.size} materi · pertemuan ${Sample.materials.minOf { it.meeting }}–${Sample.materials.maxOf { it.meeting }}",
-                fontSize = 12.sp,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(10.dp))
-            QCard(padding = 0) {
-                Column {
-                    Sample.materials.forEachIndexed { index, material ->
-                        if (index > 0) DividerLine()
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { openMaterial = material }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                material.meeting.toString().padStart(2, '0'),
-                                fontFamily = GeistMono,
-                                fontSize = 12.sp,
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(30.dp),
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(material.title, fontSize = 14.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
-                                Spacer(Modifier.height(2.dp))
-                                Text("${material.date} · ${material.file}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (Sample.materials.isEmpty()) {
+                EmptyFrame("Belum ada materi dari Pementor")
+            } else {
+                Text(
+                    "${Sample.materials.size} materi · pertemuan ${Sample.materials.minOf { it.meeting }}–${Sample.materials.maxOf { it.meeting }}",
+                    fontSize = 12.sp,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                QCard(padding = 0) {
+                    Column {
+                        Sample.materials.forEachIndexed { index, material ->
+                            if (index > 0) DividerLine()
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { openMaterial = material }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    material.meeting.toString().padStart(2, '0'),
+                                    fontFamily = GeistMono,
+                                    fontSize = 12.sp,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(30.dp),
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(material.title, fontSize = 14.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                                    Spacer(Modifier.height(2.dp))
+                                    Text("${material.date} · ${material.file}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    material.file.substringAfterLast('.').uppercase().take(4).ifBlank { "FILE" },
+                                    fontFamily = GeistMono,
+                                    fontSize = 10.sp,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                material.file.substringAfterLast('.').uppercase().take(4).ifBlank { "FILE" },
-                                fontFamily = GeistMono,
-                                fontSize = 10.sp,
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
             }
         }
         "Tugas" -> {
+            if (Sample.assignments.isEmpty()) {
+                EmptyFrame("Belum ada tugas dari Pementor")
+                Spacer(Modifier.height(10.dp))
+            }
             Sample.assignments.forEach { assignment ->
                 val localVersion = submitted[assignment.id]
                 val done = assignment.submitted || localVersion != null
@@ -163,7 +171,7 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
                         )
                         when {
                             assignment.score != null -> StatusPill("Dinilai ${fmtScore(assignment.score)}", Tone.POSITIVE)
-                            done -> StatusPill("Terkumpul", Tone.NEUTRAL)
+                            done -> StatusPill("Terkumpul", Tone.POSITIVE)
                             else -> StatusPill(assignment.dueNote, Tone.WARNING)
                         }
                     }
@@ -181,9 +189,9 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    } else if (localVersion != null) {
+                    } else if (done && (localVersion ?: assignment.version) > 0) {
                         Spacer(Modifier.height(8.dp))
-                        Text("Terkirim · versi $localVersion", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Terkirim · versi ${localVersion ?: assignment.version}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -195,6 +203,10 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
             )
         }
         else -> {
+            if (Sample.quizzes.isEmpty()) {
+                EmptyFrame("Belum ada kuis dari Pementor")
+                Spacer(Modifier.height(10.dp))
+            }
             Sample.quizzes.forEach { quiz ->
                 val score = quizScores[quiz.id] ?: quiz.score
                 QCard(modifier = Modifier.padding(bottom = 10.dp)) {
@@ -242,14 +254,27 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
             onSubmit = { version, text, fileUrl ->
                 val profile = Live.profile
                 val aid = assignment.id.toLongOrNull()
-                if (profile == null || aid == null) {
+                if (profile == null) {
+                    // Mode demo: simpan langsung ke Live.assignments agar tidak hilang saat pindah tab.
+                    Live.assignments = Live.assignments.map {
+                        if (it.id == assignment.id) it.copy(submitted = true, version = version, summary = text, fileUrl = fileUrl ?: it.fileUrl)
+                        else it
+                    }
                     submitted[assignment.id] = version
                     openAssignment = null
+                    Toast.makeText(context, "Tugas terkumpul (mode demo)", Toast.LENGTH_SHORT).show()
+                } else if (aid == null) {
+                    Toast.makeText(context, "ID tugas tidak valid, tarik ke bawah untuk menyegarkan data.", Toast.LENGTH_LONG).show()
                 } else {
                     scope.launch {
                         RepoWrite.submitAssignment(aid, profile.id, text, fileUrl).onSuccess {
+                            Live.assignments = Live.assignments.map {
+                                if (it.id == assignment.id) it.copy(submitted = true, version = version, summary = text, fileUrl = fileUrl ?: it.fileUrl)
+                                else it
+                            }
                             submitted[assignment.id] = version
                             openAssignment = null
+                            Toast.makeText(context, "Tugas berhasil terkumpul", Toast.LENGTH_SHORT).show()
                             Sync.refresh(profile)
                         }.onFailure {
                             Toast.makeText(

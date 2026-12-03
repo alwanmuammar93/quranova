@@ -56,6 +56,7 @@ data class Student(
     val group: String,
     val isPj: Boolean = false,
     val registered: Boolean = true,
+    val classCode: String = "",
 )
 
 data class Weights(
