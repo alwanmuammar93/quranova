@@ -163,6 +163,17 @@ object Sync {
             byId[profile.id]?.gender != null -> if (byId[profile.id]?.gender == "IKHWAN") Gender.IKHWAN else Gender.AKHWAT
             else -> null
         }
+        if (profile.role == Role.MAHASISWA || profile.role == Role.PJ) {
+            Live.demoStudent = Student(
+                id = profile.id.toString(),
+                nim = profile.nim ?: "",
+                name = profile.name,
+                gender = Live.myGender ?: Gender.AKHWAT,
+                group = Live.myGroupName,
+                isPj = profile.role == Role.PJ,
+                classCode = classes.firstOrNull { it.id == (myWhitelist?.classId ?: myGroupDto?.classId) }?.let { shortClass(it.code) } ?: "",
+            )
+        }
 
         // Tabel class_availability baru ada setelah migrasi 0011 dijalankan; jangan gagalkan seluruh sinkronisasi.
         val availabilityRows = runCatching { Repo.availability(myGroupIds) }.getOrDefault(emptyList())

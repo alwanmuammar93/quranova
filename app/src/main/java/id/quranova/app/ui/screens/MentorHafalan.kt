@@ -108,11 +108,7 @@ fun MentorHafalanScreen(groupName: String) {
     }
     var selectedId by remember(list) { mutableStateOf(list.first().student.id) }
     val records = remember { mutableStateMapOf<String, List<Memorization>>() }
-    val summaryNotes = remember {
-        mutableStateMapOf<String, String>().apply {
-            put(Sample.demoStudent.id, "Makhraj bagus, jaga tempo saat setoran panjang.")
-        }
-    }
+    val summaryNotes = remember { mutableStateMapOf<String, String>() }
     var saved by remember { mutableStateOf(false) }
     var openNote by remember { mutableStateOf(false) }
     var openSurah by remember { mutableStateOf<Pair<Progress, Surah>?>(null) }
@@ -501,10 +497,9 @@ private fun SurahSheet(
 fun MentorForumScreen(groupName: String) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val p = Sample.akhwatProgress
-    val missingNames = listOf("Zahra Amelia", "Fatimah Azzahra", "Salma Haniyah", "Rafaella Nova Paramma")
-    val missing = p.filter { it.student.name in missingNames }
-    val submittedCount = p.size - missing.size
+    val p = Sample.progress.filter { it.student.group == groupName }.ifEmpty { Sample.progress }
+    val missing = p.filter { it.tugasDone < it.tugasTotal }
+    val submittedCount = (p.size - missing.size).coerceAtLeast(0)
     var gradeSub by remember { mutableStateOf<PendingSubmission?>(null) }
     var gradeBusy by remember { mutableStateOf(false) }
     var openUpload by remember { mutableStateOf(false) }

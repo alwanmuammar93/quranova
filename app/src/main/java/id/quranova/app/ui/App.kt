@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
+import id.quranova.app.data.AuthRepository
 import id.quranova.app.data.Live
 import id.quranova.app.data.Sync
 import kotlinx.coroutines.launch
@@ -143,11 +144,16 @@ private fun screensFor(role: Role): List<ScreenDef> = when (role) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
-    val openingRole = Role.entries.firstOrNull { it.name.equals(startRole, true) } ?: Role.MAHASISWA
-    var role by rememberSaveable { mutableStateOf(openingRole) }
-    var screenKey by rememberSaveable {
-        mutableStateOf(startScreen ?: screensFor(openingRole).first().key)
+fun QuranovaApp(
+    startRole: String? = null,
+    startScreen: String? = null,
+    onSignedOut: () -> Unit = {},
+) {
+    val role = Live.profile?.role
+        ?: Role.entries.firstOrNull { it.name.equals(startRole, true) }
+        ?: Role.MAHASISWA
+    var screenKey by rememberSaveable(role) {
+        mutableStateOf(startScreen ?: screensFor(role).first().key)
     }
     var belajarTab by rememberSaveable { mutableStateOf("Tugas") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -176,8 +182,8 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
         )
 
     val subtitle = when (role) {
-        Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short}"
-        Role.PJ -> "${Sample.myGroupName.ifBlank { "Akhwat 1" }} · PJ Kelas"
+        Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short.ifBlank { Sample.myGroupName }}"
+        Role.PJ -> "${Sample.myGroupName.ifBlank { "Kelompok" }} · PJ Kelas"
         Role.PEMENTOR -> activeGroup.name
         Role.DOSEN -> "${activeClass.name} · ${activeClass.short}"
         Role.ADMIN -> "Panel Admin · ${Sample.classInfo.year}"
@@ -324,20 +330,20 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
             QMenuSheet(
                 visible = menuOpen,
                 onClose = { menuOpen = false },
-                userName = user.name,
-                userMeta = "${user.role.label} · ${user.meta}",
+                userName = user.name.ifBlank { Live.profile?.name ?: "Pengguna" },
+                userMeta = "${user.role.label} · ${user.meta.ifBlank { Live.profile?.email ?: "" }}",
                 contextLine = contextLine,
                 navItems = screens.map { NavItem(it.key, it.label, it.icon) },
                 selectedKey = current?.key ?: "",
                 onSelect = { screenKey = it.key },
-                roles = Role.entries.map { it.label },
-                currentRole = role.label,
-                onRoleSelected = { label ->
-                    val next = Role.entries.first { it.label == label }
-                    role = next
-                    screenKey = screensFor(next).first().key
+                onSignOut = {
+                    menuOpen = false
+                    scope.launch {
+                        AuthRepository.signOut()
+                        Live.reset()
+                        onSignedOut()
+                    }
                 },
-                onSignOut = { menuOpen = false },
                 extraTitle = when (role) {
                     Role.PJ -> "Menu mahasiswa"
                     Role.PEMENTOR -> "Jadwal bimbingan"

@@ -99,7 +99,11 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
     val submitted = remember { mutableStateMapOf<String, Int>() }
     val quizScores = remember { mutableStateMapOf<String, Double>() }
 
-    PageHead("Materi & tugas", "Agama Islam 1 · ${Sample.demoStudent.group} · ${p.tugasDone} dari ${p.tugasTotal} tugas terkumpul")
+    val myGroup = Sample.myGroupName.ifBlank { p.student.group }
+    PageHead(
+        "Materi & tugas",
+        "${Sample.classInfo.name.ifBlank { "Mentoring" }} · ${myGroup.ifBlank { "Kelompok" }} · ${p.tugasDone} dari ${Sample.assignments.size} tugas terkumpul",
+    )
     UnderlineTabs(listOf("Tugas", "Materi", "Kuis"), tab, { tab = it })
     Spacer(Modifier.height(14.dp))
 
@@ -254,17 +258,8 @@ fun MahasiswaBelajarScreen(initialTab: String = "Tugas") {
             onSubmit = { version, text, fileUrl ->
                 val profile = Live.profile
                 val aid = assignment.id.toLongOrNull()
-                if (profile == null) {
-                    // Mode demo: simpan langsung ke Live.assignments agar tidak hilang saat pindah tab.
-                    Live.assignments = Live.assignments.map {
-                        if (it.id == assignment.id) it.copy(submitted = true, version = version, summary = text, fileUrl = fileUrl ?: it.fileUrl)
-                        else it
-                    }
-                    submitted[assignment.id] = version
-                    openAssignment = null
-                    Toast.makeText(context, "Tugas terkumpul (mode demo)", Toast.LENGTH_SHORT).show()
-                } else if (aid == null) {
-                    Toast.makeText(context, "ID tugas tidak valid, tarik ke bawah untuk menyegarkan data.", Toast.LENGTH_LONG).show()
+                if (profile == null || aid == null) {
+                    Toast.makeText(context, "Sesi tidak valid, tarik ke bawah untuk menyegarkan data.", Toast.LENGTH_LONG).show()
                 } else {
                     scope.launch {
                         RepoWrite.submitAssignment(aid, profile.id, text, fileUrl).onSuccess {

@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import id.quranova.app.data.AuthRepository
@@ -28,8 +27,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemePrefs.init(applicationContext)
-        val launchRole = intent.getStringExtra("role")
-        val launchScreen = intent.getStringExtra("screen")
         setContent {
             val isDark = ThemePrefs.darkMode
             LaunchedEffect(isDark) {
@@ -55,10 +52,9 @@ class MainActivity : ComponentActivity() {
 
             var profile by remember { mutableStateOf<Profile?>(null) }
             var checking by remember { mutableStateOf(true) }
-            var demo by rememberSaveable { mutableStateOf(launchRole != null) }
 
             LaunchedEffect(Unit) {
-                if (launchRole == null) profile = AuthRepository.profileOrNull()
+                profile = AuthRepository.profileOrNull()
                 checking = false
             }
 
@@ -69,11 +65,12 @@ class MainActivity : ComponentActivity() {
             val signedIn = profile
             when {
                 checking -> QTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) }
-                signedIn != null -> QuranovaApp(startRole = signedIn.role.name)
-                demo -> QuranovaApp(startRole = launchRole ?: "MAHASISWA", startScreen = launchScreen)
+                signedIn != null -> QuranovaApp(
+                    startRole = signedIn.role.name,
+                    onSignedOut = { profile = null },
+                )
                 else -> LoginScreen(
                     onSignedIn = { profile = it },
-                    onDemo = { demo = true },
                 )
             }
         }

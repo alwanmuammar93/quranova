@@ -74,16 +74,20 @@ fun MahasiswaBerandaScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val p = Sample.myProgress()
-    val w = Weights()
+    val w = Sample.weights ?: Weights()
     val score = p.recommended(w)
     val nextTask = Sample.assignments.firstOrNull { !it.submitted }
     val nextSurah = Sample.surahs.getOrNull(p.surahPassed)
-    val bookedSlot = Sample.slots.firstOrNull { it.takenBy?.endsWith(Sample.demoStudent.group) == true }
+    val myGroup = Sample.myGroupName.ifBlank { p.student.group }
+    val bookedSlot = Sample.slots.firstOrNull {
+        myGroup.isNotBlank() && (it.takenBy == myGroup || it.takenBy?.endsWith(myGroup) == true)
+    }
     var attendanceOpen by remember { mutableStateOf(false) }
+    val firstName = (Sample.mahasiswa.name.ifBlank { p.student.name }).substringBefore(' ').ifBlank { "Mahasiswa" }
 
     PageHead(
         title = "Beranda",
-        subline = "Assalamu'alaikum, Rafaella · Akhwat 1 · Pertemuan 7 dari 16",
+        subline = "Assalamu'alaikum, $firstName · ${myGroup.ifBlank { "Belum ada kelompok" }} · ${p.meetingsHeld} pertemuan",
     )
     Spacer(Modifier.height(8.dp))
     GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
@@ -91,7 +95,7 @@ fun MahasiswaBerandaScreen(
     Spacer(Modifier.height(14.dp))
     QCard {
         CardHeader(Icons.Rounded.DateRange, "Jadwal bimbingan") {
-            GenderBadge(Sample.demoStudent.gender)
+            GenderBadge(Sample.myGender ?: p.student.gender)
             if (bookedSlot != null) {
                 Spacer(Modifier.width(6.dp))
                 StatusPill("Terkunci", Tone.POSITIVE)
@@ -108,7 +112,7 @@ fun MahasiswaBerandaScreen(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Dipesan PJ ${Sample.demoStudent.group} lewat War Booking. Batalkan lewat PJ bila berhalangan.",
+                "Dipesan PJ ${myGroup.ifBlank { "kelompok" }} lewat War Booking. Batalkan lewat PJ bila berhalangan.",
                 style = MaterialTheme.typography.labelSmall,
                 color = cs.onSurfaceVariant,
             )
@@ -180,7 +184,7 @@ fun MahasiswaBerandaScreen(
         AttendanceStrip(p.attendance)
         Spacer(Modifier.height(10.dp))
         Text(
-            "Satu izin tercatat pekan ini. Ketuk untuk riwayat per pertemuan.",
+            "Ketuk untuk melihat riwayat presensi per pertemuan.",
             style = MaterialTheme.typography.labelSmall,
             color = cs.onSurfaceVariant,
         )
@@ -195,7 +199,7 @@ fun MahasiswaBerandaScreen(
                     Text("  dari 25 surah lulus", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
                 }
                 Spacer(Modifier.height(2.dp))
-                Text("Syarat nilai A butuh 20 surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Text("Syarat nilai A butuh ${Sample.weightMinSurah} surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
             ProgressRing(
@@ -209,7 +213,7 @@ fun MahasiswaBerandaScreen(
         Spacer(Modifier.height(10.dp))
         Text(
             if (nextSurah != null)
-                "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat), Rabu 25 Nov bersama ${Sample.mentorAkhwat.name}."
+                "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat). Ketuk untuk menyetor video bacaan ke Pementor."
             else "Seluruh 25 surah wajib sudah lulus.",
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant,
@@ -224,6 +228,13 @@ fun MahasiswaBerandaScreen(
 
     SectionHead("Kuis latihan", action = "Kerjakan", onAction = { onOpenBelajar("Kuis") })
     QCard {
+        if (Sample.quizzes.isEmpty()) {
+            Text(
+                "Belum ada kuis latihan dari Pementor.",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
+        }
         Sample.quizzes.forEachIndexed { index, quiz ->
             if (index > 0) {
                 Spacer(Modifier.height(10.dp))

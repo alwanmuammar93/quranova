@@ -276,7 +276,7 @@ data class WhitelistEntry(
     val gender: Gender,
     val registered: Boolean,
     val isPj: Boolean = false,
-    val classCode: String = "TI 1A",
+    val classCode: String = "",
     val groupName: String? = null,
     val verified: Boolean = false,
     val userId: Long? = null,

@@ -169,12 +169,46 @@ fun DosenOverviewScreen(
 
     SectionHead("Aktivitas Pementor")
     QCard(padding = 0) {
-        Column {
-            MentorActivity("Ust. Fadhil Ramadhan", "Presensi pertemuan 7 belum diisi", "Ikhwan 1", Tone.WARNING, "Belum")
-            Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MentorActivity("Usth. Nurul Aisyah", "3 setoran hafalan menunggu verifikasi", "Akhwat 1", Tone.NEUTRAL, "Menunggu")
-            Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MentorActivity("Usth. Nurul Aisyah", "Nilai mentoring 12 mahasiswa terisi", "Akhwat 1", Tone.POSITIVE, "Selesai")
+        val pendingHafalan = Sample.pendingSetoran.size
+        val pendingTugas = Sample.pendingSubmissions.size
+        if (Sample.groups.isEmpty() && pendingHafalan == 0 && pendingTugas == 0) {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Belum ada aktivitas kelompok tercatat.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Column {
+                Sample.groups.forEachIndexed { index, group ->
+                    if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    val hasMentor = group.mentor.isNotBlank() && group.mentor != "-"
+                    MentorActivity(
+                        name = if (hasMentor) group.mentor else "Pementor belum ditetapkan",
+                        activity = "${group.members} mahasiswa terdaftar · PJ ${group.pj}",
+                        group = group.name,
+                        tone = if (hasMentor) Tone.POSITIVE else Tone.WARNING,
+                        pill = if (hasMentor) "Aktif" else "Menunggu",
+                    )
+                }
+                if (pendingHafalan > 0) {
+                    if (Sample.groups.isNotEmpty()) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    MentorActivity(
+                        name = "Setoran hafalan",
+                        activity = "$pendingHafalan setoran video menunggu verifikasi Pementor",
+                        group = "Semua kelompok",
+                        tone = Tone.WARNING,
+                        pill = "$pendingHafalan menunggu",
+                    )
+                }
+                if (pendingTugas > 0) {
+                    if (Sample.groups.isNotEmpty() || pendingHafalan > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    MentorActivity(
+                        name = "Tugas rangkuman",
+                        activity = "$pendingTugas kiriman tugas menunggu penilaian",
+                        group = "Semua kelompok",
+                        tone = Tone.NEUTRAL,
+                        pill = "$pendingTugas baru",
+                    )
+                }
+            }
         }
     }
 }
@@ -840,7 +874,7 @@ private fun CreateQuizDialog(activeCount: Int, onClose: () -> Unit, onSave: (Qui
                             Quiz(
                                 id = "q-${System.currentTimeMillis()}",
                                 title = title.trim(),
-                                questions = Sample.quizQuestions,
+                                questions = emptyList(),
                                 durationMin = duration.toIntOrNull() ?: 15,
                                 window = window.trim().ifBlank { "Minggu depan" },
                             ),

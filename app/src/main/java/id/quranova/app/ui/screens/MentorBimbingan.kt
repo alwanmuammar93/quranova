@@ -94,7 +94,7 @@ fun MentorBimbinganScreen(
     val mentorScores = remember { mutableStateMapOf<String, Double>() }
     val lagging = list.minBy { it.recommended(w) }
 
-    PageHead("List Pementoring", "$groupName · ${list.size} mahasiswa · Pertemuan 7 dari 16")
+    PageHead("List Pementoring", "$groupName · ${list.size} mahasiswa · ${Sample.classInfo.meetingsTotal} pertemuan")
     Text(
         "${lagging.student.name} tertinggal: ${lagging.hadir} dari ${lagging.meetingsHeld} hadir, " +
             "${lagging.surahPassed} surah lulus, nilai rekomendasi ${fmt1(lagging.recommended(w))}.",

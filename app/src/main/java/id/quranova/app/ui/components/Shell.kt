@@ -218,9 +218,6 @@ fun QMenuSheet(
     navItems: List<NavItem>,
     selectedKey: String,
     onSelect: (NavItem) -> Unit,
-    roles: List<String>,
-    currentRole: String,
-    onRoleSelected: (String) -> Unit,
     onSignOut: () -> Unit,
     extraTitle: String = "Akses cepat",
     extraItems: List<NavItem> = emptyList(),
@@ -366,21 +363,6 @@ fun QMenuSheet(
                             ),
                         )
                     }
-                }
-                Spacer(Modifier.height(24.dp))
-                Text(
-                    "Peran demo",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = cs.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
-                )
-                roles.forEach { role ->
-                    MenuRow(
-                        label = role,
-                        selected = role == currentRole,
-                        icon = null,
-                        onClick = { onRoleSelected(role); onClose() },
-                    )
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(
