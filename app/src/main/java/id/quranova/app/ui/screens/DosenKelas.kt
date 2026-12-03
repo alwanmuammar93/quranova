@@ -65,7 +65,7 @@ fun DosenKelasScreen(classShort: String) {
         "Dosen menetapkan PJ tiap kelompok dan memverifikasi NIM yang mendaftar. Nilai tetap disahkan di menu Rekap nilai.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -80,9 +80,9 @@ fun DosenKelasScreen(classShort: String) {
             QCard(modifier = Modifier.padding(bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(group.name, fontSize = 16.sp, color = Q.text)
+                        Text(group.name, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("${members.size} mahasiswa · ${group.mentor}", fontSize = 12.sp, color = Q.muted)
+                        Text("${members.size} mahasiswa · ${group.mentor}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     StatusPill(classShort, Tone.NEUTRAL)
                 }
@@ -91,14 +91,14 @@ fun DosenKelasScreen(classShort: String) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("PJ Kelas", fontSize = 11.sp, color = Q.muted)
+                        Text("PJ Kelas", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(2.dp))
-                        Text(pj, fontSize = 14.sp, color = Q.text)
+                        Text(pj, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     }
                     Text(
                         "Ubah",
                         fontSize = 12.sp,
-                        color = Q.ink,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .padding(vertical = 6.dp)
                             .clickable { pjPickerGroup = group },
@@ -106,8 +106,8 @@ fun DosenKelasScreen(classShort: String) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Kontak Pementor", fontSize = 11.sp, color = Q.muted, modifier = Modifier.weight(1f))
-                    Text(group.mentorPhone, fontFamily = GeistMono, fontSize = 12.sp, color = Q.text)
+                    Text("Kontak Pementor", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    Text(group.mentorPhone, fontFamily = GeistMono, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -115,7 +115,7 @@ fun DosenKelasScreen(classShort: String) {
             "Satu PJ per kelompok. PJ membantu Pementor mengoordinasi jadwal bimbingan dan kehadiran.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.faint,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
         val doneCount = Sample.whitelist.count { it.verified }
@@ -123,15 +123,15 @@ fun DosenKelasScreen(classShort: String) {
         QCard(padding = 0) {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Terdaftar", "${Sample.whitelist.count { it.registered }}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Menunggu", "${Sample.whitelist.size - verifiedCount}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Diverifikasi", "$doneCount", Modifier.weight(1f))
             }
         }
         SectionHead("Menunggu verifikasi")
         if (pending.isEmpty()) {
-            QCard { Text("Tidak ada NIM yang menunggu verifikasi.", fontSize = 13.sp, color = Q.muted) }
+            QCard { Text("Tidak ada NIM yang menunggu verifikasi.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
             QCard(padding = 0) {
                 Column {
@@ -143,13 +143,13 @@ fun DosenKelasScreen(classShort: String) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(entry.name, fontSize = 14.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(entry.name, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     "${entry.nim} · ${entry.classCode} · ${entry.gender.label}",
                                     fontFamily = GeistMono,
                                     fontSize = 10.sp,
-                                    color = Q.muted,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
@@ -159,7 +159,7 @@ fun DosenKelasScreen(classShort: String) {
                                 Text(
                                     "Verifikasi",
                                     fontSize = 12.sp,
-                                    color = Q.ink,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                     modifier = Modifier
                                         .padding(vertical = 8.dp, horizontal = 4.dp)
                                         .clickable {
@@ -190,7 +190,7 @@ fun DosenKelasScreen(classShort: String) {
             "Verifikasi mencocokkan NIM dengan daftar resmi kelas. Setelah terverifikasi, akun mahasiswa aktif otomatis.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.faint,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
@@ -199,13 +199,13 @@ fun DosenKelasScreen(classShort: String) {
         val options = Sample.students.filter { it.gender == group.gender && it.registered }
         AlertDialog(
             onDismissRequest = { if (!busy) pjPickerGroup = null },
-            containerColor = Q.surface,
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(12.dp),
-            title = { Text("Pilih PJ ${group.name}", fontSize = 16.sp, color = Q.text) },
+            title = { Text("Pilih PJ ${group.name}", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface) },
             text = {
                 Column {
                     if (options.isEmpty()) {
-                        Text("Belum ada mahasiswa terdaftar di kelompok ini.", fontSize = 13.sp, color = Q.muted)
+                        Text("Belum ada mahasiswa terdaftar di kelompok ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     options.forEach { student ->
                         val active = (pjByGroup[group.id] ?: group.pj) == student.name
@@ -213,7 +213,7 @@ fun DosenKelasScreen(classShort: String) {
                             Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 4.dp)
-                                .background(if (active) Q.raised else Q.surface, RoundedCornerShape(6.dp))
+                                .background(if (active) androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant else androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 12.dp, vertical = 11.dp)
                                 .clickable {
                                     val profile = Live.profile
@@ -238,7 +238,7 @@ fun DosenKelasScreen(classShort: String) {
                                 },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(student.name, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+                            Text(student.name, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                             if (active) StatusPill("PJ", Tone.DATA)
                         }
                     }
@@ -246,7 +246,7 @@ fun DosenKelasScreen(classShort: String) {
             },
             confirmButton = {
                 TextButton(onClick = { pjPickerGroup = null }) {
-                    Text("Tutup", fontSize = 14.sp, color = Q.ink)
+                    Text("Tutup", fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 }
             },
         )
@@ -261,9 +261,9 @@ fun MentorProfileDialog(user: User, group: Group, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose) {
         androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text(user.name, fontSize = 18.sp, color = Q.text)
+                Text(user.name, fontSize = 18.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${user.nimNip} · Pementor ${group.name}", fontSize = 12.sp, color = Q.muted)
+                Text("${user.nimNip} · Pementor ${group.name}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 QField(
                     label = "Nomor WhatsApp",

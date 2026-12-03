@@ -103,16 +103,12 @@ fun MentorHafalanScreen(groupName: String) {
     if (list.isEmpty()) {
         PageHead("Setoran hafalan", groupName)
         Spacer(Modifier.height(10.dp))
-        Text("Belum ada mahasiswa terdaftar di kelompok ini.", fontSize = 13.sp, color = Q.muted)
+        Text("Belum ada mahasiswa terdaftar di kelompok ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     var selectedId by remember(list) { mutableStateOf(list.first().student.id) }
     val records = remember { mutableStateMapOf<String, List<Memorization>>() }
-    val summaryNotes = remember {
-        mutableStateMapOf<String, String>().apply {
-            put(Sample.demoStudent.id, "Makhraj bagus, jaga tempo saat setoran panjang.")
-        }
-    }
+    val summaryNotes = remember { mutableStateMapOf<String, String>() }
     var saved by remember { mutableStateOf(false) }
     var openNote by remember { mutableStateOf(false) }
     var openSurah by remember { mutableStateOf<Pair<Progress, Surah>?>(null) }
@@ -132,7 +128,7 @@ fun MentorHafalanScreen(groupName: String) {
     Text(
         "${selected.student.name} · $passedCount dari 25 surah lulus",
         fontSize = 13.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -145,15 +141,15 @@ fun MentorHafalanScreen(groupName: String) {
             QCard(modifier = Modifier.padding(bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(item.studentName, fontSize = 14.sp, color = Q.text)
+                        Text(item.studentName, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "Surah ${item.surahNumber} · ${item.surahLatin} · ${item.ayah} ayat",
                             fontSize = 12.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(2.dp))
-                        Text(item.submittedAt, fontSize = 11.sp, color = Q.faint)
+                        Text(item.submittedAt, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     StatusPill("Video", Tone.DATA)
                 }
@@ -185,8 +181,8 @@ fun MentorHafalanScreen(groupName: String) {
             Box(
                 Modifier
                     .height(40.dp)
-                    .background(if (active) Q.ink else Q.surface, RoundedCornerShape(6.dp))
-                    .border(1.dp, if (active) Q.ink else Q.control, RoundedCornerShape(6.dp))
+                    .background(if (active) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                    .border(1.dp, if (active) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                     .clickable { selectedId = p.student.id; saved = false }
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
@@ -194,7 +190,7 @@ fun MentorHafalanScreen(groupName: String) {
                 Text(
                     p.student.name.substringBefore(' '),
                     fontSize = 13.sp,
-                    color = if (active) Q.white else Q.text,
+                    color = if (active) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
             }
@@ -204,32 +200,32 @@ fun MentorHafalanScreen(groupName: String) {
     Spacer(Modifier.height(14.dp))
     QCard {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("$passedCount", fontFamily = GeistMono, fontSize = 24.sp, color = Q.text)
-            Text("  dari 25 lulus", fontSize = 12.sp, color = Q.muted, modifier = Modifier.padding(bottom = 3.dp))
+            Text("$passedCount", fontFamily = GeistMono, fontSize = 24.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+            Text("  dari 25 lulus", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
             Spacer(Modifier.weight(1f))
-            Text("${fmtScore(passedCount * 100.0 / 25)}%", fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+            Text("${fmtScore(passedCount * 100.0 / 25)}%", fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.height(10.dp))
         ProgressTrack(ratio = passedCount / 25f)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Catatan evaluasi", fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
+            Text("Catatan evaluasi", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             Text(
                 if (summaryNotes[selectedId].isNullOrBlank()) "Tambah" else "Ubah",
                 fontSize = 12.sp,
-                color = Q.ink,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { openNote = true },
             )
         }
         val note = summaryNotes[selectedId]
         if (!note.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Text(note, fontSize = 12.sp, lineHeight = 17.sp, color = Q.text)
+            Text(note, fontSize = 12.sp, lineHeight = 17.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
         }
     }
 
     Spacer(Modifier.height(14.dp))
-    Text("Ketuk surah untuk memberi status, skor, dan catatan.", fontSize = 11.sp, color = Q.muted)
+    Text("Ketuk surah untuk memberi status, skor, dan catatan.", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(6.dp))
     FilterChips(
         options = listOf("Semua", "Lulus", "Perlu perbaikan", "Belum setor"),
@@ -284,7 +280,7 @@ fun MentorHafalanScreen(groupName: String) {
         "Status lulus dan skor masuk otomatis ke List Pementoring serta rekap nilai. Capaian hafalan = surah lulus ÷ 25 × 100.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     reviewSetoran?.let { item ->
@@ -386,7 +382,7 @@ private fun SurahSheet(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -412,7 +408,7 @@ private fun SurahSheet(
                 }
                 Spacer(Modifier.height(18.dp))
 
-                Text("Status setoran", fontSize = 12.sp, color = Q.muted)
+                Text("Status setoran", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MemorizationStatus.entries.forEach { option ->
@@ -421,13 +417,13 @@ private fun SurahSheet(
                             Modifier
                                 .fillMaxWidth()
                                 .height(46.dp)
-                                .background(if (active) Q.raised else Q.surface, RoundedCornerShape(6.dp))
-                                .border(1.dp, if (active) Q.ink else Q.control, RoundedCornerShape(6.dp))
+                                .background(if (active) androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant else androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                                .border(1.dp, if (active) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                                 .clickable { status = option }
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(option.label, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+                            Text(option.label, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                             if (active) StatusPill("Dipilih", Tone.DATA)
                         }
                     }
@@ -439,8 +435,8 @@ private fun SurahSheet(
                         Modifier
                             .width(96.dp)
                             .height(48.dp)
-                            .background(Q.surface, RoundedCornerShape(6.dp))
-                            .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                            .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
@@ -448,12 +444,12 @@ private fun SurahSheet(
                             value = scoreText,
                             onValueChange = { input -> scoreText = input.filter { it.isDigit() }.take(3) },
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = Q.text),
-                            cursorBrush = SolidColor(Q.ink),
+                            textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text("0–100 · kosongkan jika belum dinilai", fontSize = 12.sp, color = Q.muted)
+                    Text("0–100 · kosongkan jika belum dinilai", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 SectionHead("Catatan per surah")
@@ -461,18 +457,18 @@ private fun SurahSheet(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 96.dp)
-                        .background(Q.surface, RoundedCornerShape(6.dp))
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .padding(10.dp),
                 ) {
                     if (note.isEmpty()) {
-                        Text("Contoh: idgham bighunnah pada ayat 3 perlu diulang.", fontSize = 13.sp, color = Q.faint)
+                        Text("Contoh: idgham bighunnah pada ayat 3 perlu diulang.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     BasicTextField(
                         value = note,
                         onValueChange = { note = it },
-                        textStyle = TextStyle(fontFamily = Geist, fontSize = 13.sp, lineHeight = 19.sp, color = Q.text),
-                        cursorBrush = SolidColor(Q.ink),
+                        textStyle = TextStyle(fontFamily = Geist, fontSize = 13.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -501,10 +497,9 @@ private fun SurahSheet(
 fun MentorForumScreen(groupName: String) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val p = Sample.akhwatProgress
-    val missingNames = listOf("Zahra Amelia", "Fatimah Azzahra", "Salma Haniyah", "Rafaella Nova Paramma")
-    val missing = p.filter { it.student.name in missingNames }
-    val submittedCount = p.size - missing.size
+    val p = Sample.progress.filter { it.student.group == groupName }.ifEmpty { Sample.progress }
+    val missing = p.filter { it.tugasDone < it.tugasTotal }
+    val submittedCount = (p.size - missing.size).coerceAtLeast(0)
     var gradeSub by remember { mutableStateOf<PendingSubmission?>(null) }
     var gradeBusy by remember { mutableStateOf(false) }
     var openUpload by remember { mutableStateOf(false) }
@@ -535,13 +530,17 @@ fun MentorForumScreen(groupName: String) {
         }
     }
 
-    PageHead("Forum & tugas", "$groupName · Tugas pertemuan 7")
+    PageHead("Forum & tugas", "$groupName · ${Sample.assignments.size} tugas · ${Sample.materials.size} materi")
     Text(
-        "$submittedCount dari ${p.size} tugas terkumpul. Belum mengirim: " +
-            missing.joinToString(", ") { it.student.name.substringBefore(' ') } + ".",
+        when {
+            Sample.assignments.isEmpty() -> "Belum ada tugas aktif pada kelompok $groupName."
+            missing.isEmpty() -> "Seluruh ${p.size} mahasiswa sudah mengumpulkan tugas."
+            else -> "$submittedCount dari ${p.size} tugas terkumpul. Belum mengirim: " +
+                missing.joinToString(", ") { it.student.name.substringBefore(' ') } + "."
+        },
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -549,27 +548,27 @@ fun MentorForumScreen(groupName: String) {
     created.forEach { task ->
         QCard(modifier = Modifier.padding(bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Pertemuan ${task.meeting}", fontSize = 11.sp, color = Q.muted, modifier = Modifier.weight(1f))
+                Text("Pertemuan ${task.meeting}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 StatusPill("Baru", Tone.DATA)
             }
             Spacer(Modifier.height(6.dp))
-            Text(task.title, fontSize = 16.sp, lineHeight = 21.sp, color = Q.text)
+            Text(task.title, fontSize = 16.sp, lineHeight = 21.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
-            Text("Tenggat ${task.due}", fontSize = 12.sp, color = Q.muted)
+            Text("Tenggat ${task.due}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
-            Text(task.instructions, fontSize = 12.sp, lineHeight = 17.sp, color = Q.muted)
+            Text(task.instructions, fontSize = 12.sp, lineHeight = 17.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     due?.let { task ->
         QCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tugas pertemuan ${task.meeting}", fontSize = 12.sp, color = Q.muted, modifier = Modifier.weight(1f))
+                Text("Tugas pertemuan ${task.meeting}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 StatusPill(task.dueNote, Tone.WARNING)
             }
             Spacer(Modifier.height(6.dp))
-            Text(task.title, fontSize = 16.sp, lineHeight = 21.sp, color = Q.text)
+            Text(task.title, fontSize = 16.sp, lineHeight = 21.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
-            Text("Tenggat ${task.due}", fontSize = 12.sp, color = Q.muted)
+            Text("Tenggat ${task.due}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             ProgressTrack(
                 ratio = if (p.isEmpty()) 0f else submittedCount.toFloat() / p.size,
@@ -588,7 +587,7 @@ fun MentorForumScreen(groupName: String) {
                     "Tidak ada tugas menunggu penilaian.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -599,12 +598,12 @@ fun MentorForumScreen(groupName: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(s.studentName, fontSize = 14.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.studentName, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "${s.assignmentTitle} · v${s.version} · ${s.submittedAt}",
                             fontSize = 11.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -632,7 +631,7 @@ fun MentorForumScreen(groupName: String) {
                     "Belum ada materi. Unggah berkas untuk dibagikan ke kelompok ini.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -652,22 +651,22 @@ fun MentorForumScreen(groupName: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(material.title, fontSize = 14.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(material.title, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(2.dp))
-                        Text("Pertemuan ${material.meeting} · ${material.date}", fontSize = 11.sp, color = Q.muted)
+                        Text("Pertemuan ${material.meeting} · ${material.date}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
                         material.file.substringAfterLast('.').uppercase().take(4).ifBlank { "FILE" },
                         fontFamily = GeistMono,
                         fontSize = 10.sp,
-                        color = Q.muted,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("Materi dan tugas dibagikan ke forum kelas setelah diunggah Pementor.", fontSize = 11.sp, lineHeight = 16.sp, color = Q.faint)
+    Text("Materi dan tugas dibagikan ke forum kelas setelah diunggah Pementor.", fontSize = 11.sp, lineHeight = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
 
     gradeSub?.let { sub ->
         GradeSubmissionDialog(
@@ -798,9 +797,9 @@ private fun CreateTaskDialog(onClose: () -> Unit, onSave: (Assignment) -> Unit) 
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Buat tugas", fontSize = 16.sp, color = Q.text)
+                Text("Buat tugas", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Tugas langsung tampil di Forum & tugas serta daftar tugas mahasiswa.", fontSize = 12.sp, color = Q.muted)
+                Text("Tugas langsung tampil di Forum & tugas serta daftar tugas mahasiswa.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 QFieldInline("Judul tugas", title) { title = it }
                 Spacer(Modifier.height(10.dp))
@@ -838,24 +837,24 @@ private fun NoteDialog(initial: String, onClose: () -> Unit, onSave: (String) ->
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Catatan evaluasi", fontSize = 16.sp, color = Q.text)
+                Text("Catatan evaluasi", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Tajwid dan kelancaran, terlihat saat setoran.", fontSize = 12.sp, color = Q.muted)
+                Text("Tajwid dan kelancaran, terlihat saat setoran.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 96.dp)
-                        .background(Q.surface, RoundedCornerShape(6.dp))
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .padding(10.dp),
                 ) {
-                    if (text.isEmpty()) Text("Contoh: makhraj huruf qaf perlu diperbaiki.", fontSize = 13.sp, color = Q.faint)
+                    if (text.isEmpty()) Text("Contoh: makhraj huruf qaf perlu diperbaiki.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     BasicTextField(
                         value = text,
                         onValueChange = { text = it },
-                        textStyle = TextStyle(fontFamily = Geist, fontSize = 13.sp, lineHeight = 19.sp, color = Q.text),
-                        cursorBrush = SolidColor(Q.ink),
+                        textStyle = TextStyle(fontFamily = Geist, fontSize = 13.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -880,13 +879,13 @@ private fun GradeSubmissionDialog(
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text(item.studentName, fontSize = 16.sp, color = Q.text)
+                Text(item.studentName, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${item.assignmentTitle} · versi ${item.version}", fontSize = 11.sp, color = Q.muted)
+                Text("${item.assignmentTitle} · versi ${item.version}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 if (!item.summary.isNullOrBlank()) {
                     QCard(padding = 12) {
-                        Text(item.summary, fontSize = 13.sp, lineHeight = 19.sp, color = Q.text)
+                        Text(item.summary, fontSize = 13.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.height(10.dp))
                 }
@@ -900,13 +899,13 @@ private fun GradeSubmissionDialog(
                     })
                     Spacer(Modifier.height(10.dp))
                 }
-                Text("Nilai tugas (0–100)", fontSize = 12.sp, color = Q.muted)
+                Text("Nilai tugas (0–100)", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -914,8 +913,8 @@ private fun GradeSubmissionDialog(
                         value = score,
                         onValueChange = { input -> score = input.filter { it.isDigit() }.take(3) },
                         singleLine = true,
-                        textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = Q.text),
-                        cursorBrush = SolidColor(Q.ink),
+                        textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -950,14 +949,14 @@ private fun UploadDialog(
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Unggah materi", fontSize = 16.sp, color = Q.text)
+                Text("Unggah materi", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Berkas diunggah ke penyimpanan lalu tampil di forum kelompok.", fontSize = 12.sp, color = Q.muted)
+                Text("Berkas diunggah ke penyimpanan lalu tampil di forum kelompok.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .clickable(enabled = !busy) { onPick() }
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -965,12 +964,12 @@ private fun UploadDialog(
                     Text(
                         fileName ?: "Pilih berkas (PDF, gambar, dokumen)",
                         fontSize = 13.sp,
-                        color = if (fileName != null) Q.text else Q.muted,
+                        color = if (fileName != null) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Text("Pilih", fontSize = 12.sp, color = Q.ink)
+                    Text("Pilih", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(10.dp))
                 QFieldInline("Judul materi", title) { title = it }
@@ -980,7 +979,7 @@ private fun UploadDialog(
                 QFieldInline("Pertemuan", meetingText) { meetingText = it.filter { c -> c.isDigit() }.take(2) }
                 if (error != null) {
                     Spacer(Modifier.height(10.dp))
-                    Text(error, fontSize = 12.sp, lineHeight = 17.sp, color = Q.negInk)
+                    Text(error, fontSize = 12.sp, lineHeight = 17.sp, color = id.quranova.app.ui.theme.LocalExtendedColors.current.statusRejected.onContainer)
                 }
                 Spacer(Modifier.height(14.dp))
                 PrimaryButton(
@@ -1013,12 +1012,12 @@ private fun SetoranReviewDialog(
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text(item.studentName, fontSize = 16.sp, color = Q.text)
+                Text(item.studentName, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     "Surah ${item.surahNumber} · ${item.surahLatin} · ${item.ayah} ayat",
                     fontSize = 12.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (item.videoUrl != null) {
                     Spacer(Modifier.height(10.dp))
@@ -1031,13 +1030,13 @@ private fun SetoranReviewDialog(
                     })
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Nilai hafalan (0–100)", fontSize = 12.sp, color = Q.muted)
+                Text("Nilai hafalan (0–100)", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -1045,8 +1044,8 @@ private fun SetoranReviewDialog(
                         value = scoreText,
                         onValueChange = { input -> scoreText = input.filter { it.isDigit() }.take(3) },
                         singleLine = true,
-                        textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = Q.text),
-                        cursorBrush = SolidColor(Q.ink),
+                        textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -1079,13 +1078,13 @@ private fun SetoranReviewDialog(
 @Composable
 private fun QFieldInline(label: String, value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(46.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -1093,8 +1092,8 @@ private fun QFieldInline(label: String, value: String, onChange: (String) -> Uni
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

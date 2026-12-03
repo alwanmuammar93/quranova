@@ -66,7 +66,7 @@ fun AdminAccountsScreen() {
         "Admin membuat akun Dosen, Pementor, dan PJ. Akun mahasiswa lahir otomatis dari whitelist NIM.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -75,9 +75,9 @@ fun AdminAccountsScreen() {
         Column {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Dosen", "${accounts.count { it.role == Role.DOSEN }}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Pementor", "${accounts.count { it.role == Role.PEMENTOR }}", Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("PJ", "${accounts.count { it.role == Role.PJ }}", Modifier.weight(1f))
             }
         }
@@ -93,12 +93,12 @@ fun AdminAccountsScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(user.name, fontSize = 14.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(user.name, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "${user.nimNip} · ${user.phone.ifBlank { "nomor belum diisi" }}",
                             fontSize = 11.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -120,7 +120,7 @@ fun AdminAccountsScreen() {
         "Hak akses mengikuti peran: hanya Dosen yang mengesahkan nilai, hanya Pementor yang menilai mentoring dan hafalan.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addOpen) {
@@ -181,9 +181,9 @@ private fun AddAccountDialog(
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Tambah akun", fontSize = 16.sp, color = Q.text)
+                Text("Tambah akun", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Akun langsung bisa login memakai email & kata sandi ini.", fontSize = 12.sp, color = Q.muted)
+                Text("Akun langsung bisa login memakai email & kata sandi ini.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 AccountField("Nama lengkap", name, { name = it }, "Nama sesuai data kampus", Geist)
                 Spacer(Modifier.height(10.dp))
@@ -195,7 +195,7 @@ private fun AddAccountDialog(
                 Spacer(Modifier.height(10.dp))
                 AccountField("Nomor WhatsApp", phone, { phone = it }, "+62 812-…", Geist)
                 Spacer(Modifier.height(12.dp))
-                Text("Peran", fontSize = 12.sp, color = Q.muted)
+                Text("Peran", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(
                     Role.entries.filter { it != Role.MAHASISWA }.map { it.label },
@@ -204,17 +204,17 @@ private fun AddAccountDialog(
                 )
                 if (needsGender) {
                     Spacer(Modifier.height(12.dp))
-                    Text("Gender", fontSize = 12.sp, color = Q.muted)
+                    Text("Gender", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
                     FilterChips(Gender.entries.map { it.label }, genderLabel, { genderLabel = it })
                 }
                 if (duplicate) {
                     Spacer(Modifier.height(8.dp))
-                    Text("NIP / NIM sudah dipakai akun lain.", fontSize = 12.sp, color = Q.negative)
+                    Text("NIP / NIM sudah dipakai akun lain.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
                 if (email.isNotBlank() && !emailOk) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Format email tidak valid.", fontSize = 12.sp, color = Q.negative)
+                    Text("Format email tidak valid.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
@@ -246,22 +246,22 @@ private fun AccountField(
     family: FontFamily,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 46.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 13.dp),
         ) {
-            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = Q.faint)
+            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = family, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = family, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -282,7 +282,7 @@ fun AdminKelasScreen() {
         "Satu kelas berisi dua kelompok bimbingan (Ikhwan dan Akhwat). Pementor dan PJ ditetapkan di dalam kelas.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -291,17 +291,17 @@ fun AdminKelasScreen() {
         QCard(modifier = Modifier.padding(bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(info.short, fontSize = 16.sp, color = Q.text)
+                    Text(info.short, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text("${info.name} · ${info.department}", fontSize = 12.sp, lineHeight = 17.sp, color = Q.muted)
+                    Text("${info.name} · ${info.department}", fontSize = 12.sp, lineHeight = 17.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
-                    Text(info.code, fontFamily = GeistMono, fontSize = 11.sp, color = Q.muted)
+                    Text(info.code, fontFamily = GeistMono, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("2 kelompok", fontSize = 11.sp, color = Q.muted)
+                    Text("2 kelompok", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(2.dp))
-                    Text("24 mhs", fontFamily = GeistMono, fontSize = 12.sp, color = Q.text)
+                    Text("24 mhs", fontFamily = GeistMono, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     if (info.combined) {
                         Spacer(Modifier.height(4.dp))
                         StatusPill("Gabungan", Tone.DATA)
@@ -311,7 +311,7 @@ fun AdminKelasScreen() {
             Spacer(Modifier.height(10.dp))
             DividerLine()
             Spacer(Modifier.height(8.dp))
-            Text("Dosen pengampu · ${info.dosen}", fontSize = 11.sp, color = Q.muted)
+            Text("Dosen pengampu · ${info.dosen}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
@@ -325,11 +325,11 @@ fun AdminKelasScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(group.name, fontSize = 14.sp, color = Q.text)
+                        Text(group.name, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("${group.members} mahasiswa · ${group.mentor}", fontSize = 11.sp, color = Q.muted)
+                        Text("${group.members} mahasiswa · ${group.mentor}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(2.dp))
-                        Text("PJ ${group.pj}", fontSize = 11.sp, color = Q.muted)
+                        Text("PJ ${group.pj}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     StatusPill(
                         if (group.combined) "Gabungan" else "Reguler",
@@ -344,7 +344,7 @@ fun AdminKelasScreen() {
         "Kelompok gabungan menyatukan mahasiswi lintas kelas. PJ ditetapkan Dosen di menu Kelas & PJ.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     Spacer(Modifier.height(6.dp))
@@ -354,7 +354,7 @@ fun AdminKelasScreen() {
         "Kelas baru langsung tersedia untuk pemilihan Dosen dan whitelist NIM.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addOpen) {
@@ -412,7 +412,7 @@ private fun AddClassDialog(
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surface, shape = androidx.compose.material3.MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Tambah kelas", fontSize = 16.sp, color = Q.text)
+                Text("Tambah kelas", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
                 AccountField("Kode kelas", short, { short = it }, "Contoh: A-3E", GeistMono)
                 Spacer(Modifier.height(10.dp))
@@ -420,15 +420,15 @@ private fun AddClassDialog(
                 Spacer(Modifier.height(10.dp))
                 AccountField("Jurusan", department, { department = it }, "Jurusan A", Geist)
                 Spacer(Modifier.height(12.dp))
-                Text("Dosen pengampu", fontSize = 12.sp, color = Q.muted)
+                Text("Dosen pengampu", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 if (dosenOptions.isEmpty()) {
-                    Text("Belum ada akun Dosen. Buat dulu di Manajemen akun.", fontSize = 12.sp, color = Q.negative)
+                    Text("Belum ada akun Dosen. Buat dulu di Manajemen akun.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 } else {
                     FilterChips(dosenOptions.map { it.name }, dosenLabel, { dosenLabel = it })
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Tipe kelompok", fontSize = 12.sp, color = Q.muted)
+                Text("Tipe kelompok", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(
                     options = listOf("Reguler", "Gabungan lintas kelas"),
@@ -437,7 +437,7 @@ private fun AddClassDialog(
                 )
                 if (duplicate) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Kode kelas sudah dipakai.", fontSize = 12.sp, color = Q.negative)
+                    Text("Kode kelas sudah dipakai.", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
@@ -461,7 +461,7 @@ fun AdminSurahScreen() {
         "Daftar ini dipakai seluruh kelas. Pementor menandai lulus atau perlu perbaikan per surah saat setoran.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -478,13 +478,13 @@ fun AdminSurahScreen() {
                         surah.number.toString().padStart(2, '0'),
                         fontFamily = GeistMono,
                         fontSize = 11.sp,
-                        color = Q.muted,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(28.dp),
                     )
                     Column(Modifier.weight(1f)) {
-                        Text(surah.latin, fontSize = 14.sp, color = Q.text)
+                        Text(surah.latin, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
-                        Text("${surah.ayah} ayat", fontSize = 11.sp, color = Q.muted)
+                        Text("${surah.ayah} ayat", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(surah.arabic, style = QuranTextStyles.arabicSurahCompact, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 }
@@ -496,6 +496,6 @@ fun AdminSurahScreen() {
         "Urutan surah tidak dapat diubah Pementor. Perubahan kurikulum berlaku untuk seluruh kelas pada semester berjalan.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

@@ -19,7 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DateRange
+import id.quranova.app.ui.components.CardHeader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,25 +74,31 @@ fun MahasiswaBerandaScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val p = Sample.myProgress()
-    val w = Weights()
-    val score = p.recommended(w)
+    val w = Sample.weights ?: Weights()
+    val approved = Sample.myApprovedGrade()
+    val score = approved?.score ?: p.recommended(w)
+    val letter = approved?.letter ?: p.letter(w)
+    val siakadScore = approved?.siakadContribution ?: p.siakadContribution(w)
     val nextTask = Sample.assignments.firstOrNull { !it.submitted }
     val nextSurah = Sample.surahs.getOrNull(p.surahPassed)
-    val bookedSlot = Sample.slots.firstOrNull { it.takenBy?.endsWith(Sample.demoStudent.group) == true }
+    val myGroup = Sample.myGroupName.ifBlank { p.student.group }
+    val bookedSlot = Sample.slots.firstOrNull {
+        myGroup.isNotBlank() && (it.takenBy == myGroup || it.takenBy?.endsWith(myGroup) == true)
+    }
     var attendanceOpen by remember { mutableStateOf(false) }
+    val firstName = (Sample.mahasiswa.name.ifBlank { p.student.name }).substringBefore(' ').ifBlank { "Mahasiswa" }
 
     PageHead(
         title = "Beranda",
-        subline = "Assalamu'alaikum, Rafaella · Akhwat 1 · Pertemuan 7 dari 16",
+        subline = "Assalamu'alaikum, $firstName · ${myGroup.ifBlank { "Belum ada kelompok" }} · ${p.meetingsHeld} pertemuan",
     )
     Spacer(Modifier.height(8.dp))
     GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
 
     Spacer(Modifier.height(14.dp))
     QCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Jadwal bimbingan", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
-            GenderBadge(Sample.demoStudent.gender)
+        CardHeader(Icons.Rounded.DateRange, "Jadwal bimbingan") {
+            GenderBadge(Sample.myGender ?: p.student.gender)
             if (bookedSlot != null) {
                 Spacer(Modifier.width(6.dp))
                 StatusPill("Terkunci", Tone.POSITIVE)
@@ -106,7 +115,7 @@ fun MahasiswaBerandaScreen(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Dipesan PJ ${Sample.demoStudent.group} lewat War Booking. Batalkan lewat PJ bila berhalangan.",
+                "Dipesan PJ ${myGroup.ifBlank { "kelompok" }} lewat War Booking. Batalkan lewat PJ bila berhalangan.",
                 style = MaterialTheme.typography.labelSmall,
                 color = cs.onSurfaceVariant,
             )
@@ -119,8 +128,7 @@ fun MahasiswaBerandaScreen(
     Spacer(Modifier.height(14.dp))
     if (nextTask != null) {
         QCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tugas terdekat", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            CardHeader(Icons.AutoMirrored.Rounded.List, "Tugas terdekat") {
                 StatusPill(nextTask.dueNote, Tone.WARNING)
             }
             Spacer(Modifier.height(8.dp))
@@ -139,7 +147,7 @@ fun MahasiswaBerandaScreen(
             )
             Spacer(Modifier.height(14.dp))
             ProgressTrack(
-                ratio = p.tugasDone.toFloat() / p.tugasTotal,
+                ratio = if (p.tugasTotal == 0) 0f else p.tugasDone.toFloat() / p.tugasTotal,
                 left = "Terkumpul",
                 right = "${p.tugasDone} dari ${p.tugasTotal} tugas",
             )
@@ -150,19 +158,24 @@ fun MahasiswaBerandaScreen(
 
     Spacer(Modifier.height(14.dp))
     HeroScoreCard(
-        label = "Rekomendasi nilai",
+        label = if (approved != null) "Nilai akhir disahkan" else "Rekomendasi nilai",
         score = fmt1(score),
-        letter = p.letter(w),
-        note = "Dihitung dari 5 komponen · belum disahkan Dosen",
+        letter = letter,
+        note = if (approved != null) {
+            "Disahkan Dosen Pengampu · ${approved.approvedAt}"
+        } else {
+            "Dihitung dari 5 komponen · belum disahkan Dosen"
+        },
         ratio = (score / 100.0).toFloat(),
         left = "Batas A 85,0",
         right = "${fmt1(score)} dari 100",
+        pill = if (approved != null) "Disahkan" else null,
         trailing = "Rincian",
         onClick = onOpenNilai,
     )
     Spacer(Modifier.height(8.dp))
     Text(
-        "Kontribusi 20% ke nilai Agama di SIAKAD: ${fmt1(p.siakadContribution(w))}.",
+        "Kontribusi ${Sample.weightSiakad}% ke nilai Agama di SIAKAD: ${fmt1(siakadScore)}.",
         style = MaterialTheme.typography.labelSmall,
         color = cs.onSurfaceVariant,
     )
@@ -179,7 +192,7 @@ fun MahasiswaBerandaScreen(
         AttendanceStrip(p.attendance)
         Spacer(Modifier.height(10.dp))
         Text(
-            "Satu izin tercatat pekan ini. Ketuk untuk riwayat per pertemuan.",
+            "Ketuk untuk melihat riwayat presensi per pertemuan.",
             style = MaterialTheme.typography.labelSmall,
             color = cs.onSurfaceVariant,
         )
@@ -194,7 +207,7 @@ fun MahasiswaBerandaScreen(
                     Text("  dari 25 surah lulus", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))
                 }
                 Spacer(Modifier.height(2.dp))
-                Text("Syarat nilai A butuh 20 surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Text("Syarat nilai A butuh ${Sample.weightMinSurah} surah", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
             Spacer(Modifier.width(10.dp))
             ProgressRing(
@@ -208,7 +221,7 @@ fun MahasiswaBerandaScreen(
         Spacer(Modifier.height(10.dp))
         Text(
             if (nextSurah != null)
-                "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat), Rabu 25 Nov bersama ${Sample.mentorAkhwat.name}."
+                "Setoran berikutnya: ${nextSurah.latin} (${nextSurah.ayah} ayat). Ketuk untuk menyetor video bacaan ke Pementor."
             else "Seluruh 25 surah wajib sudah lulus.",
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant,
@@ -223,6 +236,13 @@ fun MahasiswaBerandaScreen(
 
     SectionHead("Kuis latihan", action = "Kerjakan", onAction = { onOpenBelajar("Kuis") })
     QCard {
+        if (Sample.quizzes.isEmpty()) {
+            Text(
+                "Belum ada kuis latihan dari Pementor.",
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
+        }
         Sample.quizzes.forEachIndexed { index, quiz ->
             if (index > 0) {
                 Spacer(Modifier.height(10.dp))
@@ -349,29 +369,44 @@ private fun toneFor(kind: AttendanceKind): Tone = when (kind) {
 @Composable
 fun MahasiswaNilaiScreen() {
     val cs = MaterialTheme.colorScheme
+    val ext = LocalExtendedColors.current
     val p = Sample.myProgress()
-    val w = Weights()
-    val score = p.recommended(w)
+    val w = Sample.weights ?: Weights()
+    val approved = Sample.myApprovedGrade()
+    val recScore = p.recommended(w)
+    val displayScore = approved?.score ?: recScore
+    val displayLetter = approved?.letter ?: p.letter(w)
+    val siakadScore = approved?.siakadContribution ?: (displayScore * Sample.weightSiakad / 100.0)
+    val minSurah = Sample.weightMinSurah
 
-    PageHead("Nilai saya", "Rekomendasi sistem untuk ${Sample.classInfo.code} · belum disahkan")
+    PageHead(
+        "Nilai saya",
+        if (approved != null) {
+            "Nilai akhir ${Sample.classInfo.code} · disahkan ${approved.approvedAt}"
+        } else {
+            "Rekomendasi sistem untuk ${Sample.classInfo.code} · belum disahkan"
+        },
+    )
 
     HeroScoreCard(
-        label = "Rekomendasi sistem",
-        score = fmt1(score),
-        letter = p.letter(w),
-        note = if (p.blockedFromA(w))
-            "Nilai A tertahan: ${p.surahPassed}/20 surah dan mentoring ${fmt1(p.mentorScore)}/60."
-        else "Rekomendasi sementara · pengesahan oleh Dosen Pengampu setelah pertemuan 16.",
-        ratio = (score / 100.0).toFloat(),
+        label = if (approved != null) "Nilai akhir disahkan" else "Rekomendasi sistem",
+        score = fmt1(displayScore),
+        letter = displayLetter,
+        note = when {
+            approved != null -> "Disahkan oleh ${approved.approvedBy.ifBlank { "Dosen Pengampu" }} · bobot v${approved.weightVersion}"
+            p.blockedFromA(w) -> "Nilai A tertahan: ${p.surahPassed}/$minSurah surah dan mentoring ${fmt1(p.mentorScore)}/60."
+            else -> "Rekomendasi sementara · pengesahan oleh Dosen Pengampu setelah pertemuan 16."
+        },
+        ratio = (displayScore / 100.0).toFloat(),
         left = "Batas A 85,0",
-        right = "${fmt1(score)} dari 100",
-        pill = "Draf",
+        right = "${fmt1(displayScore)} dari 100",
+        pill = if (approved != null) "Disahkan" else "Draf",
     )
     Spacer(Modifier.height(10.dp))
     GradeAMilestoneBanner(surahPassed = p.surahPassed, mentorScore = p.mentorScore)
     Spacer(Modifier.height(8.dp))
     Text(
-        "Kontribusi 20% ke nilai mata kuliah Agama: ${fmt1(p.siakadContribution(w))} dari ${fmt1(score)}.",
+        "Kontribusi ${Sample.weightSiakad}% ke nilai mata kuliah Agama: ${fmt1(siakadScore)} dari ${fmt1(displayScore)}.",
         style = MaterialTheme.typography.labelSmall,
         color = cs.onSurfaceVariant,
     )
@@ -388,16 +423,20 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Nilai rekomendasi", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Text(
+                    if (approved != null) "Nilai akhir disahkan" else "Nilai rekomendasi",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
                 Text("Total bobot ${w.total}%", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            Text(fmt1(score), fontFamily = GeistMono, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+            Text(fmt1(displayScore), fontFamily = GeistMono, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
         }
     }
 
     SectionHead("Syarat nilai A")
     QCard {
-        RequirementRow("Surah wajib lulus", "20 surah", "${p.surahPassed} surah", p.surahPassed >= 20)
+        RequirementRow("Surah wajib lulus", "$minSurah surah", "${p.surahPassed} surah", p.surahPassed >= minSurah)
         Spacer(Modifier.height(10.dp))
         DividerLine()
         Spacer(Modifier.height(10.dp))
@@ -409,7 +448,7 @@ fun MahasiswaNilaiScreen() {
         Spacer(Modifier.height(10.dp))
         DividerLine()
         Spacer(Modifier.height(10.dp))
-        RequirementRow("Nilai rekomendasi", "85,0", fmt1(score), score >= 85)
+        RequirementRow("Nilai rekomendasi", "85,0", fmt1(recScore), recScore >= 85)
         Spacer(Modifier.height(12.dp))
         Text(
             "Syarat A ditetapkan Admin pada konfigurasi bobot. Bila salah satu syarat belum terpenuhi, huruf A diturunkan ke A-.",
@@ -426,13 +465,46 @@ fun MahasiswaNilaiScreen() {
                     .width(4.dp)
                     .height(36.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(cs.primary),
+                    .background(if (approved != null) ext.statusVerified.onContainer else cs.primary),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Menunggu Dosen Pengampu", style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Text(
+                    if (approved != null) "Disahkan Dosen Pengampu" else "Menunggu Dosen Pengampu",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
                 Spacer(Modifier.height(2.dp))
-                Text("${Sample.classInfo.dosen}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(
+                    if (approved != null) {
+                        val who = approved.approvedBy.ifBlank { Sample.classInfo.dosen.ifBlank { "Dosen Pengampu" } }
+                        "$who · ${approved.approvedAt}"
+                    } else {
+                        Sample.classInfo.dosen.ifBlank { "Pengesahan akhir dilakukan oleh Dosen Pengampu kelas" }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+            if (approved != null) {
+                Spacer(Modifier.width(8.dp))
+                StatusPill("Disahkan", Tone.POSITIVE)
+            }
+        }
+        if (approved != null && (!approved.preNotes.isNullOrBlank() || !approved.postNotes.isNullOrBlank())) {
+            Spacer(Modifier.height(12.dp))
+            DividerLine()
+            Spacer(Modifier.height(10.dp))
+            if (!approved.preNotes.isNullOrBlank()) {
+                Text("Catatan tes tahsin awal", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                Text(approved.preNotes, style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (!approved.postNotes.isNullOrBlank()) {
+                Text("Catatan tes tahsin akhir", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                Text(approved.postNotes, style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
             }
         }
     }

@@ -1,17 +1,33 @@
 package id.quranova.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import id.quranova.app.data.AuthRepository
+import id.quranova.app.data.Live
+import id.quranova.app.data.Sync
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -87,13 +103,13 @@ private val mentorScreens = listOf(
     ScreenDef("presensi", "Presensi", "Presensi", Icons.Rounded.CheckCircle),
     ScreenDef("hafalan", "Hafalan", "Setoran hafalan", Icons.Rounded.Star),
     ScreenDef("forum", "Forum", "Forum & tugas", Icons.Rounded.Home),
+    ScreenDef("soal", "Bank soal", "Bank soal & kuis", Icons.Rounded.Settings),
 )
 
 private val dosenScreens = listOf(
     ScreenDef("ringkasan", "Ringkasan", "Ringkasan kelas", Icons.Rounded.Home),
     ScreenDef("kelas", "Kelas & PJ", "Kelas & PJ", Icons.Rounded.Person),
     ScreenDef("nilai", "Nilai", "Rekap nilai", Icons.Rounded.CheckCircle),
-    ScreenDef("soal", "Bank soal", "Bank soal", Icons.AutoMirrored.Rounded.List),
 )
 
 private val adminScreens = listOf(
@@ -126,12 +142,18 @@ private fun screensFor(role: Role): List<ScreenDef> = when (role) {
     Role.ADMIN -> adminScreens
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
-    val openingRole = Role.entries.firstOrNull { it.name.equals(startRole, true) } ?: Role.MAHASISWA
-    var role by rememberSaveable { mutableStateOf(openingRole) }
-    var screenKey by rememberSaveable {
-        mutableStateOf(startScreen ?: screensFor(openingRole).first().key)
+fun QuranovaApp(
+    startRole: String? = null,
+    startScreen: String? = null,
+    onSignedOut: () -> Unit = {},
+) {
+    val role = Live.profile?.role
+        ?: Role.entries.firstOrNull { it.name.equals(startRole, true) }
+        ?: Role.MAHASISWA
+    var screenKey by rememberSaveable(role) {
+        mutableStateOf(startScreen ?: screensFor(role).first().key)
     }
     var belajarTab by rememberSaveable { mutableStateOf("Tugas") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -144,7 +166,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
     val screens = screensFor(role)
     val current = screens.firstOrNull { it.key == screenKey }
     val user = Sample.userFor(role)
-    val activeClass = Sample.classes.firstOrNull { it.short == classShort } ?: Sample.classInfo
+    val activeClass = Sample.classes.firstOrNull { it.short == classShort }
+        ?: Sample.classes.firstOrNull()
+        ?: Sample.classInfo
     val activeGroup = Sample.mentorGroups.firstOrNull { it.name == groupName }
         ?: Sample.mentorGroups.firstOrNull()
         ?: id.quranova.app.data.Group(
@@ -157,11 +181,19 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
             members = 0,
         )
 
+    fun formatClassLabel(name: String, code: String, short: String, fallback: String): String {
+        val tag = short.ifBlank { fallback }
+        if (name.isBlank()) return tag
+        if (tag.isBlank()) return name
+        val alreadyHas = name.contains(code, ignoreCase = true) || name.contains(tag, ignoreCase = true)
+        return if (alreadyHas) name else "$name · $tag"
+    }
+
     val subtitle = when (role) {
-        Role.MAHASISWA -> "${Sample.classInfo.name} · ${Sample.classInfo.short}"
-        Role.PJ -> "Akhwat 1 · PJ Kelas"
+        Role.MAHASISWA -> formatClassLabel(Sample.classInfo.name, Sample.classInfo.code, Sample.classInfo.short, Sample.myGroupName)
+        Role.PJ -> "${Sample.myGroupName.ifBlank { "Kelompok" }} · PJ Kelas"
         Role.PEMENTOR -> activeGroup.name
-        Role.DOSEN -> "${Sample.classInfo.name} · ${activeClass.short}"
+        Role.DOSEN -> formatClassLabel(activeClass.name, activeClass.code, activeClass.short, "")
         Role.ADMIN -> "Panel Admin · ${Sample.classInfo.year}"
     }
     val contextLine = when (role) {
@@ -187,6 +219,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
 
     QTheme {
         val cs = MaterialTheme.colorScheme
+        val scope = rememberCoroutineScope()
+        val fade = remember(role, screenKey) { Animatable(0f) }
+        LaunchedEffect(role, screenKey) { fade.animateTo(1f, tween(durationMillis = 220)) }
         Surface(Modifier.fillMaxSize(), color = cs.background) {
             Column(
                 Modifier
@@ -198,9 +233,31 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                     onMenu = { menuOpen = true },
                     onSubtitleClick = subtitleClick,
                 )
+                Box(Modifier.fillMaxWidth().height(3.dp)) {
+                    if (Live.syncing) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxSize(),
+                            color = cs.primary,
+                            trackColor = cs.surfaceVariant,
+                        )
+                    }
+                }
+                PullToRefreshBox(
+                    isRefreshing = Live.syncing,
+                    onRefresh = {
+                        val p = Live.profile
+                        if (p != null) scope.launch { Sync.refresh(p) }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                key(role, screenKey) {
                 Column(
                     Modifier
-                        .weight(1f)
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = fade.value
+                            translationY = (1f - fade.value) * 10.dp.toPx()
+                        }
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
@@ -226,6 +283,10 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                             "presensi" -> MentorPresensiScreen(activeGroup.name)
                             "hafalan" -> MentorHafalanScreen(activeGroup.name)
                             "forum" -> MentorForumScreen(activeGroup.name)
+                            "soal" -> DosenBankSoalScreen(
+                                classShort = activeGroup.name,
+                                groupIdOverride = activeGroup.id.toLongOrNull(),
+                            )
                             "jadwal" -> MentorSlotScreen(activeGroup.name)
                             else -> MentorBimbinganScreen(
                                 groupName = activeGroup.name,
@@ -237,11 +298,9 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                         Role.DOSEN -> when (screenKey) {
                             "kelas" -> DosenKelasScreen(activeClass.short)
                             "nilai" -> DosenNilaiScreen(activeClass.short)
-                            "soal" -> DosenBankSoalScreen(activeClass.short)
                             else -> DosenOverviewScreen(
                                 classShort = activeClass.short,
                                 onOpenNilai = { screenKey = "nilai" },
-                                onOpenSoal = { screenKey = "soal" },
                                 onOpenKelas = { screenKey = "kelas" },
                             )
                         }
@@ -267,6 +326,8 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
                         modifier = Modifier.padding(top = 28.dp, bottom = 24.dp),
                     )
                 }
+                }
+                }
                 QBottomBar(
                     items = screens.map { NavItem(it.key, it.label, it.icon) },
                     selectedKey = current?.key ?: "",
@@ -277,20 +338,20 @@ fun QuranovaApp(startRole: String? = null, startScreen: String? = null) {
             QMenuSheet(
                 visible = menuOpen,
                 onClose = { menuOpen = false },
-                userName = user.name,
-                userMeta = "${user.role.label} · ${user.meta}",
+                userName = user.name.ifBlank { Live.profile?.name ?: "Pengguna" },
+                userMeta = "${user.role.label} · ${user.meta.ifBlank { Live.profile?.email ?: "" }}",
                 contextLine = contextLine,
                 navItems = screens.map { NavItem(it.key, it.label, it.icon) },
                 selectedKey = current?.key ?: "",
                 onSelect = { screenKey = it.key },
-                roles = Role.entries.map { it.label },
-                currentRole = role.label,
-                onRoleSelected = { label ->
-                    val next = Role.entries.first { it.label == label }
-                    role = next
-                    screenKey = screensFor(next).first().key
+                onSignOut = {
+                    menuOpen = false
+                    scope.launch {
+                        AuthRepository.signOut()
+                        Live.reset()
+                        onSignedOut()
+                    }
                 },
-                onSignOut = { menuOpen = false },
                 extraTitle = when (role) {
                     Role.PJ -> "Menu mahasiswa"
                     Role.PEMENTOR -> "Jadwal bimbingan"

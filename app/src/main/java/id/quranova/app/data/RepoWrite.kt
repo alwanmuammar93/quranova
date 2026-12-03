@@ -6,6 +6,10 @@ import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.storage.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -118,11 +122,65 @@ private data class QuizInsert(
     @SerialName("class_group_id") val groupId: Long,
     @SerialName("created_by_user_id") val createdBy: Long,
     val title: String,
+    val description: String? = null,
     @SerialName("duration_minutes") val duration: Int,
     @SerialName("start_time") val start: String,
     @SerialName("end_time") val end: String,
     @SerialName("is_published") val published: Boolean = true,
 )
+
+@Serializable
+private data class SessionInsert(
+    @SerialName("class_group_id") val groupId: Long,
+    @SerialName("mentor_id") val mentorId: Long,
+    @SerialName("meeting_number") val meeting: Int,
+    @SerialName("session_date") val date: String,
+    val topic: String,
+)
+
+@Serializable
+private data class MentorScoreUpsert(
+    @SerialName("student_id") val studentId: Long,
+    @SerialName("class_id") val classId: Long,
+    @SerialName("class_group_id") val groupId: Long,
+    @SerialName("mentor_progress_score") val mentorScore: Double,
+)
+
+@Serializable
+private data class QuizItemInsert(
+    @SerialName("quiz_id") val quizId: Long,
+    @SerialName("question_id") val questionId: Long,
+    @SerialName("order_no") val orderNo: Int,
+)
+
+@Serializable
+private data class QuizAttemptInsert(
+    @SerialName("quiz_id") val quizId: Long,
+    @SerialName("student_id") val studentId: Long,
+    @SerialName("answers_json") val answersJson: JsonArray,
+    @SerialName("correct_count") val correctCount: Int,
+    @SerialName("total_questions") val totalQuestions: Int,
+    @SerialName("auto_score") val autoScore: Double,
+)
+
+@Serializable
+data class QuizSnapshotQuestion(
+    val t: String,
+    val o: List<String>,
+    val c: Int,
+)
+
+internal const val QUIZ_SNAPSHOT_PREFIX = "QSNAPSHOT:"
+private val snapshotJson = Json { ignoreUnknownKeys = true }
+
+internal fun decodeQuizSnapshot(description: String?): List<QuizQuestion> {
+    if (description == null || !description.startsWith(QUIZ_SNAPSHOT_PREFIX)) return emptyList()
+    return runCatching {
+        snapshotJson.decodeFromString<List<QuizSnapshotQuestion>>(
+            description.removePrefix(QUIZ_SNAPSHOT_PREFIX),
+        ).map { QuizQuestion(text = it.t, options = it.o, correct = it.c) }
+    }.getOrDefault(emptyList())
+}
 
 private fun safeName(fileName: String): String =
     fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60)
@@ -232,6 +290,41 @@ object RepoWrite {
         db().from("attendance_records").upsert(
             AttendanceUpsert(sessionId, studentId, status, notes),
         ) { onConflict = "session_id,student_id" }
+    }
+
+    suspend fun createAttendanceSession(
+        groupId: Long,
+        mentorId: Long,
+        meetingNumber: Int,
+        isoDate: String,
+        topic: String,
+    ): Result<Long> = runCatching {
+        val inserted = db().from("attendance_sessions").insert(
+            SessionInsert(
+                groupId = groupId,
+                mentorId = mentorId,
+                meeting = meetingNumber,
+                date = isoDate.trim(),
+                topic = topic.trim(),
+            ),
+        ) { select() }.decodeSingle<SessionDto>()
+        inserted.id
+    }
+
+    suspend fun saveMentorScore(
+        studentId: Long,
+        classId: Long,
+        groupId: Long,
+        score: Double,
+    ): Result<Unit> = runCatching {
+        db().from("student_final_grades").upsert(
+            MentorScoreUpsert(
+                studentId = studentId,
+                classId = classId,
+                groupId = groupId,
+                mentorScore = score.coerceIn(0.0, 100.0),
+            ),
+        ) { onConflict = "student_id" }
     }
 
     suspend fun saveMemorization(
@@ -539,6 +632,10 @@ object RepoWrite {
         createdBy: Long,
         topic: String,
         question: String,
+        optionA: String,
+        optionB: String,
+        optionC: String,
+        optionD: String,
         answer: String,
     ): Result<Unit> = runCatching {
         db().from("question_bank").insert(
@@ -546,10 +643,10 @@ object RepoWrite {
                 createdBy = createdBy,
                 topic = topic,
                 question = question.trim(),
-                optionA = "Opsi A",
-                optionB = "Opsi B",
-                optionC = "Opsi C",
-                optionD = "Opsi D",
+                optionA = optionA.trim().ifBlank { "Opsi A" },
+                optionB = optionB.trim().ifBlank { "Opsi B" },
+                optionC = optionC.trim().ifBlank { "Opsi C" },
+                optionD = optionD.trim().ifBlank { "Opsi D" },
                 correct = answer,
             ),
         )
@@ -562,15 +659,60 @@ object RepoWrite {
         durationMin: Int,
         startIso: String,
         endIso: String,
+        questions: List<QuestionItem> = emptyList(),
     ): Result<Unit> = runCatching {
-        db().from("quizzes").insert(
+        val activeQuestions = questions.filter { it.active }
+        val snapshot = if (activeQuestions.isNotEmpty()) {
+            QUIZ_SNAPSHOT_PREFIX + snapshotJson.encodeToString(
+                activeQuestions.map { q ->
+                    val opts = if (q.options.size == 4) q.options else listOf("Opsi A", "Opsi B", "Opsi C", "Opsi D")
+                    val idx = when (q.answer.uppercase()) {
+                        "B" -> 1
+                        "C" -> 2
+                        "D" -> 3
+                        else -> 0
+                    }
+                    QuizSnapshotQuestion(t = q.question, o = opts, c = idx)
+                },
+            )
+        } else null
+        val inserted = db().from("quizzes").insert(
             QuizInsert(
                 groupId = groupId,
                 createdBy = createdBy,
                 title = title.trim(),
+                description = snapshot,
                 duration = durationMin,
                 start = startIso,
                 end = endIso,
+            ),
+        ) { select() }.decodeSingle<QuizDto>()
+        val items = activeQuestions.mapIndexedNotNull { idx, q ->
+            val qid = q.id ?: return@mapIndexedNotNull null
+            QuizItemInsert(quizId = inserted.id, questionId = qid, orderNo = idx + 1)
+        }
+        if (items.isNotEmpty()) {
+            runCatching { db().from("quiz_items").insert(items) }
+        }
+    }
+
+    suspend fun submitQuizAttempt(
+        quizId: Long,
+        studentId: Long,
+        answers: List<Int>,
+        correctCount: Int,
+        totalQuestions: Int,
+        score: Double,
+    ): Result<Unit> = runCatching {
+        val arr = JsonArray(answers.map { JsonPrimitive(it) })
+        db().from("quiz_attempts").insert(
+            QuizAttemptInsert(
+                quizId = quizId,
+                studentId = studentId,
+                answersJson = arr,
+                correctCount = correctCount,
+                totalQuestions = totalQuestions,
+                autoScore = score.coerceIn(0.0, 100.0),
             ),
         )
     }

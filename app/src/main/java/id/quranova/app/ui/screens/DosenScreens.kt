@@ -56,6 +56,7 @@ import id.quranova.app.data.Weights
 import id.quranova.app.data.letterFor
 import id.quranova.app.ui.components.DistributionBars
 import id.quranova.app.ui.components.DividerLine
+import id.quranova.app.ui.components.EmptyFrame
 import id.quranova.app.ui.components.FilterChips
 import id.quranova.app.ui.components.PageHead
 import id.quranova.app.ui.components.PrimaryButton
@@ -80,13 +81,14 @@ import kotlinx.coroutines.launch
 fun DosenOverviewScreen(
     classShort: String,
     onOpenNilai: () -> Unit,
-    onOpenSoal: () -> Unit,
     onOpenKelas: () -> Unit,
 ) {
-    val w = Weights()
+    val w = Sample.weights ?: Weights()
     val list = Sample.progress
     val scores = list.map { it.recommended(w) }
-    val avg = scores.average()
+    val avg = if (scores.isEmpty()) 0.0 else scores.average()
+    val avgHadir = if (list.isEmpty()) 0.0 else list.map { it.attendancePct }.average()
+    val avgHafalan = if (list.isEmpty()) 0.0 else list.map { it.hafalanPct }.average()
     val below60 = scores.count { it < 60 }
     val belumSyarat = list.count { it.surahPassed < 20 }
     val locked = list.count { it.blockedFromA(w) }
@@ -94,7 +96,7 @@ fun DosenOverviewScreen(
         .map { l -> l to list.count { it.letter(w) == l } }
         .filter { it.second > 0 }
 
-    PageHead("Ringkasan kelas", "$classShort · ${list.size} mahasiswa · Pertemuan 7 dari 16")
+    PageHead("Ringkasan kelas", "$classShort · ${list.size} mahasiswa · ${Sample.classes.size} kelas diampu")
     val hafalanNote = if (belumSyarat == list.size) {
         "belum ada yang memenuhi syarat hafalan nilai A (20 surah)"
     } else {
@@ -105,7 +107,7 @@ fun DosenOverviewScreen(
             if (locked > 0) " $locked nilai A tertahan syarat hafalan/mentoring." else "",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -116,10 +118,10 @@ fun DosenOverviewScreen(
     QCard(padding = 0) {
         Row(Modifier.fillMaxWidth()) {
             MiniStat("Rata-rata", fmt1(avg), Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
-            MiniStat("Hadir", "${fmtScore(list.map { it.attendancePct }.average())}%", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
-            MiniStat("Hafalan", "${fmtScore(list.map { it.hafalanPct }.average())}%", Modifier.weight(1f))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
+            MiniStat("Hadir", "${fmtScore(avgHadir)}%", Modifier.weight(1f))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
+            MiniStat("Hafalan", "${fmtScore(avgHafalan)}%", Modifier.weight(1f))
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -127,34 +129,39 @@ fun DosenOverviewScreen(
         "Kontribusi 20% ke nilai mata kuliah Agama: rata-rata ${fmt1(avg * 0.2)} dari ${fmt1(avg)}.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     SectionHead("Sebaran nilai rekomendasi")
     QCard {
-        DistributionBars(letters, labelWidth = 32)
+        if (letters.isEmpty()) {
+            Text("Belum ada nilai terekap.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            DistributionBars(letters, labelWidth = 32)
+        }
         Spacer(Modifier.height(10.dp))
         Text(
-            "Huruf dihitung dari bobot v1 (15/20/20/30/15). A hanya jika ≥20 surah dan mentoring di atas C.",
+            "Huruf dihitung dari bobot v${Sample.weightVersion}. A hanya jika ≥20 surah dan mentoring di atas C.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.faint,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
     SectionHead("Kelompok", action = "Kelas & PJ", onAction = onOpenKelas)
     Sample.groups.forEach { group ->
-        val members = list.filter { it.student.gender == group.gender }
+        val members = list.filter { it.student.group == group.name }
+        val groupAvg = if (members.isEmpty()) 0.0 else members.map { it.recommended(w) }.average()
         QCard(modifier = Modifier.padding(bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(group.name, fontSize = 16.sp, color = Q.text)
+                    Text(group.name, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text("${group.mentor} · PJ ${group.pj}", fontSize = 12.sp, color = Q.muted)
+                    Text("${group.mentor} · PJ ${group.pj}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(fmt1(members.map { it.recommended(w) }.average()), fontFamily = GeistMono, fontSize = 16.sp, color = Q.text)
-                    Text("${members.size} mahasiswa", fontSize = 11.sp, color = Q.muted)
+                    Text(fmt1(groupAvg), fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                    Text("${members.size} mahasiswa", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -162,30 +169,45 @@ fun DosenOverviewScreen(
 
     SectionHead("Aktivitas Pementor")
     QCard(padding = 0) {
-        Column {
-            MentorActivity("Ust. Fadhil Ramadhan", "Presensi pertemuan 7 belum diisi", "Ikhwan 1", Tone.WARNING, "Belum")
-            Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MentorActivity("Usth. Nurul Aisyah", "3 setoran hafalan menunggu verifikasi", "Akhwat 1", Tone.NEUTRAL, "Menunggu")
-            Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-            MentorActivity("Usth. Nurul Aisyah", "Nilai mentoring 12 mahasiswa terisi", "Akhwat 1", Tone.POSITIVE, "Selesai")
-        }
-    }
-
-    SectionHead("Kuis latihan", action = "Bank soal", onAction = onOpenSoal)
-    QCard {
-        Sample.quizzes.forEachIndexed { index, quiz ->
-            if (index > 0) {
-                Spacer(Modifier.height(10.dp))
-                DividerLine()
-                Spacer(Modifier.height(10.dp))
+        val pendingHafalan = Sample.pendingSetoran.size
+        val pendingTugas = Sample.pendingSubmissions.size
+        if (Sample.groups.isEmpty() && pendingHafalan == 0 && pendingTugas == 0) {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Belum ada aktivitas kelompok tercatat.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(quiz.title, fontSize = 14.sp, color = Q.text)
-                    Spacer(Modifier.height(2.dp))
-                    Text("${quiz.window} · ${quiz.questions.size} soal", fontSize = 11.sp, color = Q.muted)
+        } else {
+            Column {
+                Sample.groups.forEachIndexed { index, group ->
+                    if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    val hasMentor = group.mentor.isNotBlank() && group.mentor != "-"
+                    MentorActivity(
+                        name = if (hasMentor) group.mentor else "Pementor belum ditetapkan",
+                        activity = "${group.members} mahasiswa terdaftar · PJ ${group.pj}",
+                        group = group.name,
+                        tone = if (hasMentor) Tone.POSITIVE else Tone.WARNING,
+                        pill = if (hasMentor) "Aktif" else "Menunggu",
+                    )
                 }
-                StatusPill(if (quiz.done) "Selesai" else "Terjadwal", if (quiz.done) Tone.POSITIVE else Tone.NEUTRAL)
+                if (pendingHafalan > 0) {
+                    if (Sample.groups.isNotEmpty()) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    MentorActivity(
+                        name = "Setoran hafalan",
+                        activity = "$pendingHafalan setoran video menunggu verifikasi Pementor",
+                        group = "Semua kelompok",
+                        tone = Tone.WARNING,
+                        pill = "$pendingHafalan menunggu",
+                    )
+                }
+                if (pendingTugas > 0) {
+                    if (Sample.groups.isNotEmpty() || pendingHafalan > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    MentorActivity(
+                        name = "Tugas rangkuman",
+                        activity = "$pendingTugas kiriman tugas menunggu penilaian",
+                        group = "Semua kelompok",
+                        tone = Tone.NEUTRAL,
+                        pill = "$pendingTugas baru",
+                    )
+                }
             }
         }
     }
@@ -195,9 +217,9 @@ fun DosenOverviewScreen(
 private fun MentorActivity(name: String, activity: String, group: String, tone: Tone, pill: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 13.sp, color = Q.text)
+            Text(name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(2.dp))
-            Text("$group · $activity", fontSize = 11.sp, color = Q.muted)
+            Text("$group · $activity", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
         StatusPill(pill, tone)
     }
@@ -208,6 +230,13 @@ fun DosenNilaiScreen(classShort: String) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val w = Sample.weights ?: Weights()
+    val assignedClasses = Sample.classes.map { it.short }.distinct()
+    val classOptions = when {
+        assignedClasses.size > 1 -> listOf("Semua kelas") + assignedClasses
+        assignedClasses.size == 1 -> assignedClasses
+        else -> listOf(classShort)
+    }
+    var selectedClass by remember(classOptions) { mutableStateOf(classOptions.first()) }
     var tab by remember { mutableStateOf("Semua") }
     var query by remember { mutableStateOf("") }
     var openStudent by remember { mutableStateOf<Progress?>(null) }
@@ -216,7 +245,20 @@ fun DosenNilaiScreen(classShort: String) {
     val approved = Sample.approvedGrades
     val notes = remember { mutableStateMapOf<String, String>() }
 
-    val list = Sample.progress.filter {
+    val groupToClass = Sample.groups.associate { it.name to it.classCode.replace('-', ' ') }
+    fun classOf(p: Progress): String =
+        p.student.classCode.ifBlank { groupToClass[p.student.group].orEmpty() }
+
+    val all = if (selectedClass == "Semua kelas") {
+        Sample.progress
+    } else {
+        Sample.progress.filter { p ->
+            val cls = classOf(p)
+            cls.isBlank() || cls.equals(selectedClass, ignoreCase = true)
+        }
+    }
+
+    val list = all.filter {
         when (tab) {
             "Ikhwan" -> it.student.gender == Gender.IKHWAN
             "Akhwat" -> it.student.gender == Gender.AKHWAT
@@ -226,35 +268,47 @@ fun DosenNilaiScreen(classShort: String) {
     }.filter { p ->
         query.isBlank() ||
             p.student.name.contains(query.trim(), ignoreCase = true) ||
-            p.student.nim.contains(query.trim())
+            p.student.nim.contains(query.trim()) ||
+            classOf(p).contains(query.trim(), ignoreCase = true)
     }.sortedByDescending { it.recommended(w) }
 
-    val all = Sample.progress
     val avg = if (all.isEmpty()) 0.0 else all.map { it.recommended(w) }.average()
     val approvedCount = all.count { it.student.id.toLongOrNull() in approved }
 
-    PageHead("Rekap nilai", "$classShort · ${all.size} mahasiswa · bobot v${Sample.weightVersion}")
+    PageHead("Rekap nilai", "$selectedClass · ${all.size} mahasiswa · bobot v${Sample.weightVersion}")
+
+    if (classOptions.isNotEmpty()) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Filter kelas yang diampu (${assignedClasses.size.coerceAtLeast(1)} kelas)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        FilterChips(classOptions, selectedClass, { selectedClass = it })
+    }
+
     Text(
         "${all.count { it.recommended(w) < 60 }} mahasiswa di bawah 60. $approvedCount dari ${all.size} nilai sudah disahkan. " +
             "Kontribusi 20% ke Agama dihitung dari nilai akhir.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(14.dp))
     if (all.isEmpty()) {
         QCard {
-            Text("Belum ada mahasiswa pada kelas ini.", fontSize = 13.sp, color = Q.muted)
+            Text("Belum ada mahasiswa pada kelas ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
         QCard(padding = 0) {
             Row(Modifier.fillMaxWidth()) {
                 MiniStat("Rata-rata", fmt1(avg), Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Tertinggi", fmt1(all.maxOf { it.recommended(w) }), Modifier.weight(1f))
-                Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+                Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
                 MiniStat("Terendah", fmt1(all.minOf { it.recommended(w) }), Modifier.weight(1f))
             }
         }
@@ -268,7 +322,7 @@ fun DosenNilaiScreen(classShort: String) {
             }
             .filter { it.second > 0 }
         if (dist.isEmpty()) {
-            Text("Belum ada nilai pada filter ini.", fontSize = 13.sp, color = Q.muted)
+            Text("Belum ada nilai pada filter ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             DistributionBars(dist)
         }
@@ -286,6 +340,7 @@ fun DosenNilaiScreen(classShort: String) {
                 if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
                 val score = p.recommended(w)
                 val letter = letterFor(score, p.surahPassed, p.mentorScore)
+                val studentCls = classOf(p)
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -295,7 +350,11 @@ fun DosenNilaiScreen(classShort: String) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(p.student.name, fontSize = 13.sp, color = Q.text, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                            Text(p.student.name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                            if (selectedClass == "Semua kelas" && studentCls.isNotBlank()) {
+                                Spacer(Modifier.width(6.dp))
+                                StatusPill(studentCls, Tone.DATA)
+                            }
                             if (score >= 85 && letter != "A") {
                                 Spacer(Modifier.width(6.dp))
                                 StatusPill("A terkunci", Tone.WARNING)
@@ -305,21 +364,21 @@ fun DosenNilaiScreen(classShort: String) {
                         Text(
                             "${p.student.nim} · ${p.hadir}/${p.meetingsHeld} hadir · ${p.surahPassed}/25 surah",
                             fontSize = 10.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(6.dp))
-                    Text(letter, fontSize = 12.sp, color = if (score < 60) Q.negative else Q.text, modifier = Modifier.width(22.dp))
+                    Text(letter, fontSize = 12.sp, color = if (score < 60) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(22.dp))
                     Spacer(Modifier.width(4.dp))
                     StatusPill(if (p.student.id.toLongOrNull() in approved) "Sah" else "Draf", if (p.student.id.toLongOrNull() in approved) Tone.POSITIVE else Tone.NEUTRAL)
                 }
             }
             if (list.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Tidak ada mahasiswa pada filter ini.", fontSize = 13.sp, color = Q.muted)
+                    Text("Tidak ada mahasiswa pada filter ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -336,7 +395,7 @@ fun DosenNilaiScreen(classShort: String) {
         "Pengesahan menetapkan nilai akhir dan kontribusi 20% ke SIAKAD. Setelah sah, nilai tidak dapat diubah Pementor.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     openStudent?.let { p ->
@@ -452,7 +511,7 @@ private fun DosenGradeSheet(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -466,13 +525,13 @@ private fun DosenGradeSheet(
                         Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 }
-                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = Q.muted)
+                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = Q.text)
-                    Text("  $letter", fontSize = 20.sp, color = Q.text, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                    Text("  $letter", fontSize = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 6.dp))
                     Spacer(Modifier.weight(1f))
                     StatusPill(if (isApproved) "Sah" else "Draf", if (isApproved) Tone.POSITIVE else Tone.NEUTRAL)
                 }
@@ -508,7 +567,7 @@ private fun DosenGradeSheet(
                         if (unmet.isEmpty()) "Seluruh syarat terpenuhi." else "Belum terpenuhi: ${unmet.joinToString(", ")}.",
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
-                        color = Q.text,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 SectionHead("Catatan uji")
@@ -533,7 +592,7 @@ private fun DosenGradeSheet(
                 } else {
                     PrimaryButton("Sahkan nilai", onClick = onApprove)
                     Spacer(Modifier.height(8.dp))
-                    Text("Pengesahan atas nama ${Sample.dosen.name}.", fontSize = 11.sp, color = Q.faint)
+                    Text("Pengesahan atas nama ${Sample.dosen.name}.", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -549,21 +608,21 @@ private fun DosenNoteField(
     placeholder: String,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 76.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 10.dp),
         ) {
-            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, lineHeight = 19.sp, color = Q.faint)
+            if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -573,13 +632,13 @@ private fun DosenNoteField(
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
-        Text(value, fontFamily = GeistMono, fontSize = 13.sp, color = Q.text)
+        Text(label, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, fontFamily = GeistMono, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }
 
 @Composable
-fun DosenBankSoalScreen(classShort: String) {
+fun DosenBankSoalScreen(classShort: String, groupIdOverride: Long? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var tab by remember { mutableStateOf("Semua") }
@@ -594,36 +653,45 @@ fun DosenBankSoalScreen(classShort: String) {
     val active = questions.count { it.active }
     val topTopic = questions.groupBy { it.topic }.map { it.key to it.value.size }.maxByOrNull { it.second }
 
-    PageHead("Bank soal", "$classShort · ${questions.size} soal · $active aktif")
+    PageHead("Bank soal & kuis", "$classShort · ${questions.size} soal · $active aktif")
     Text(
         if (topTopic != null) {
-            "Topik terbanyak: ${topTopic.first} (${topTopic.second} soal). Kuis disusun dari soal aktif lalu dikoreksi otomatis."
+            "Topik terbanyak: ${topTopic.first} (${topTopic.second} soal). Kuis disusun Pementor dari soal aktif lalu dikoreksi otomatis."
         } else {
-            "Kuis disusun dari soal aktif lalu dikoreksi otomatis."
+            "Kuis disusun Pementor dari soal aktif lalu dikoreksi otomatis."
         },
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(14.dp))
-    QCard {
-        DistributionBars(questions.groupBy { it.topic }.map { it.key to it.value.size }.sortedByDescending { it.second })
+    val distTopics = questions.groupBy { it.topic }.map { it.key to it.value.size }.sortedByDescending { it.second }
+    if (distTopics.isEmpty()) {
+        EmptyFrame("Belum ada soal pada bank soal")
+    } else {
+        QCard {
+            DistributionBars(distTopics)
+        }
     }
 
     SectionHead("Kuis")
-    QCard(padding = 0) {
-        Column {
-            quizzes.forEachIndexed { index, quiz ->
-                if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(quiz.title, fontSize = 14.sp, color = Q.text)
-                        Spacer(Modifier.height(2.dp))
-                        Text("${quiz.window} · ${quiz.durationMin} menit · satu kali", fontSize = 11.sp, color = Q.muted)
+    if (quizzes.isEmpty()) {
+        EmptyFrame("Belum ada kuis untuk kelompok ini")
+    } else {
+        QCard(padding = 0) {
+            Column {
+                quizzes.forEachIndexed { index, quiz ->
+                    if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(quiz.title, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.height(2.dp))
+                            Text("${quiz.window} · ${quiz.durationMin} menit · satu kali", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        StatusPill(if (quiz.done) "Selesai" else "Terjadwal", if (quiz.done) Tone.POSITIVE else Tone.NEUTRAL)
                     }
-                    StatusPill(if (quiz.done) "Selesai" else "Terjadwal", if (quiz.done) Tone.POSITIVE else Tone.NEUTRAL)
                 }
             }
         }
@@ -645,13 +713,13 @@ fun DosenBankSoalScreen(classShort: String) {
                 if (index > 0) Box(Modifier.padding(horizontal = 16.dp)) { DividerLine() }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(item.topic, fontSize = 11.sp, color = Q.muted)
+                        Text(item.topic, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(3.dp))
-                        Text(item.question, fontSize = 13.sp, lineHeight = 18.sp, color = Q.text)
+                        Text(item.question, fontSize = 13.sp, lineHeight = 18.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Kunci ${item.answer}", fontFamily = GeistMono, fontSize = 11.sp, color = Q.text)
+                        Text("Kunci ${item.answer}", fontFamily = GeistMono, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         StatusPill(if (item.active) "Aktif" else "Nonaktif", if (item.active) Tone.NEUTRAL else Tone.NEGATIVE)
                     }
@@ -659,7 +727,7 @@ fun DosenBankSoalScreen(classShort: String) {
             }
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Belum ada soal pada topik ini.", fontSize = 13.sp, color = Q.muted)
+                    Text("Belum ada soal pada topik ini.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -669,7 +737,7 @@ fun DosenBankSoalScreen(classShort: String) {
         "Soal nonaktif tidak dipakai saat menyusun kuis baru.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (addQuestion) {
@@ -678,7 +746,7 @@ fun DosenBankSoalScreen(classShort: String) {
             onSave = { item ->
                 val profile = Live.profile
                 if (profile == null) {
-                    Toast.makeText(context, "Masuk sebagai Dosen untuk menambah soal", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Masuk sebagai Pementor untuk menambah soal", Toast.LENGTH_LONG).show()
                 } else if (!busy) {
                     busy = true
                     scope.launch {
@@ -686,11 +754,16 @@ fun DosenBankSoalScreen(classShort: String) {
                             createdBy = profile.id,
                             topic = item.topic,
                             question = item.question,
+                            optionA = item.options.getOrElse(0) { "Opsi A" },
+                            optionB = item.options.getOrElse(1) { "Opsi B" },
+                            optionC = item.options.getOrElse(2) { "Opsi C" },
+                            optionD = item.options.getOrElse(3) { "Opsi D" },
                             answer = item.answer,
                         ).onSuccess {
                             Sync.refresh(profile)
                             tab = "Semua"
                             addQuestion = false
+                            Toast.makeText(context, "Soal tersimpan ke Bank Soal", Toast.LENGTH_SHORT).show()
                         }.onFailure {
                             Toast.makeText(context, it.message ?: "Gagal menyimpan soal", Toast.LENGTH_LONG).show()
                         }
@@ -706,9 +779,9 @@ fun DosenBankSoalScreen(classShort: String) {
             onClose = { if (!busy) createQuiz = false },
             onSave = { quiz ->
                 val profile = Live.profile
-                val gid = Live.myGroupId
+                val gid = groupIdOverride ?: Live.myGroupId
                 if (profile == null || gid == null) {
-                    Toast.makeText(context, "Masuk sebagai Dosen untuk membuat kuis", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Masuk sebagai Pementor untuk membuat kuis", Toast.LENGTH_LONG).show()
                 } else if (!busy) {
                     busy = true
                     val now = java.time.OffsetDateTime.now()
@@ -720,9 +793,11 @@ fun DosenBankSoalScreen(classShort: String) {
                             durationMin = quiz.durationMin,
                             startIso = now.toString(),
                             endIso = now.plusDays(7).toString(),
+                            questions = questions,
                         ).onSuccess {
                             Sync.refresh(profile)
                             createQuiz = false
+                            Toast.makeText(context, "Kuis berhasil dipublikasikan", Toast.LENGTH_SHORT).show()
                         }.onFailure {
                             Toast.makeText(context, it.message ?: "Gagal membuat kuis", Toast.LENGTH_LONG).show()
                         }
@@ -739,32 +814,58 @@ private fun AddQuestionDialog(onClose: () -> Unit, onSave: (QuestionItem) -> Uni
     val topicOptions = listOf("Tajwid", "Sirah", "Fikih", "Akhlak", "Tauhid")
     var topic by remember { mutableStateOf(topicOptions.first()) }
     var question by remember { mutableStateOf("") }
+    var optA by remember { mutableStateOf("") }
+    var optB by remember { mutableStateOf("") }
+    var optC by remember { mutableStateOf("") }
+    var optD by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("A") }
     var active by remember { mutableStateOf(true) }
-    val valid = question.trim().isNotEmpty()
+    val valid = question.trim().isNotEmpty() &&
+        optA.trim().isNotEmpty() &&
+        optB.trim().isNotEmpty() &&
+        optC.trim().isNotEmpty() &&
+        optD.trim().isNotEmpty()
 
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Tambah soal", fontSize = 16.sp, color = Q.text)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp)) {
+                Text("Tambah soal", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
-                Text("Topik", fontSize = 12.sp, color = Q.muted)
+                Text("Topik", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(topicOptions, topic, { topic = it })
                 Spacer(Modifier.height(12.dp))
                 QField("Pertanyaan", question, { question = it }, "Tulis pertanyaan pilihan ganda…")
+                Spacer(Modifier.height(10.dp))
+                QField("Opsi A", optA, { optA = it }, "Jawaban A")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi B", optB, { optB = it }, "Jawaban B")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi C", optC, { optC = it }, "Jawaban C")
+                Spacer(Modifier.height(8.dp))
+                QField("Opsi D", optD, { optD = it }, "Jawaban D")
                 Spacer(Modifier.height(12.dp))
-                Text("Kunci jawaban", fontSize = 12.sp, color = Q.muted)
+                Text("Kunci jawaban", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(listOf("A", "B", "C", "D"), answer, { answer = it })
                 Spacer(Modifier.height(12.dp))
-                Text("Status", fontSize = 12.sp, color = Q.muted)
+                Text("Status", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 FilterChips(listOf("Aktif", "Nonaktif"), if (active) "Aktif" else "Nonaktif", { active = it == "Aktif" })
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
                     "Simpan soal",
-                    onClick = { onSave(QuestionItem(topic, question.trim(), active, answer)) },
+                    onClick = {
+                        onSave(
+                            QuestionItem(
+                                topic = topic,
+                                question = question.trim(),
+                                active = active,
+                                answer = answer,
+                                options = listOf(optA.trim(), optB.trim(), optC.trim(), optD.trim()),
+                            ),
+                        )
+                    },
                     enabled = valid,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -784,9 +885,9 @@ private fun CreateQuizDialog(activeCount: Int, onClose: () -> Unit, onSave: (Qui
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Buat kuis", fontSize = 16.sp, color = Q.text)
+                Text("Buat kuis", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Kuis memakai $activeCount soal aktif dan dikoreksi otomatis.", fontSize = 12.sp, lineHeight = 17.sp, color = Q.muted)
+                Text("Kuis memakai $activeCount soal aktif dan dikoreksi otomatis.", fontSize = 12.sp, lineHeight = 17.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 QField("Judul kuis", title, { title = it }, "Kuis Tajwid — Hukum Nun Sukun")
                 Spacer(Modifier.height(10.dp))
@@ -806,7 +907,7 @@ private fun CreateQuizDialog(activeCount: Int, onClose: () -> Unit, onSave: (Qui
                             Quiz(
                                 id = "q-${System.currentTimeMillis()}",
                                 title = title.trim(),
-                                questions = Sample.quizQuestions,
+                                questions = emptyList(),
                                 durationMin = duration.toIntOrNull() ?: 15,
                                 window = window.trim().ifBlank { "Minggu depan" },
                             ),

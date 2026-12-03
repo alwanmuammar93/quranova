@@ -33,6 +33,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.quranova.app.R
+import id.quranova.app.ui.theme.ThemePrefs
 
 data class NavItem(val key: String, val label: String, val icon: ImageVector)
 
@@ -60,7 +64,7 @@ data class NavItem(val key: String, val label: String, val icon: ImageVector)
 fun QuranovaBrandLogo(size: Int = 34, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     Image(
-        painter = painterResource(id = R.drawable.logo_quranova),
+        painter = painterResource(id = R.drawable.logo_quranova_mark),
         contentDescription = "Logo QURANOVA",
         contentScale = ContentScale.Crop,
         modifier = modifier
@@ -214,9 +218,6 @@ fun QMenuSheet(
     navItems: List<NavItem>,
     selectedKey: String,
     onSelect: (NavItem) -> Unit,
-    roles: List<String>,
-    currentRole: String,
-    onRoleSelected: (String) -> Unit,
     onSignOut: () -> Unit,
     extraTitle: String = "Akses cepat",
     extraItems: List<NavItem> = emptyList(),
@@ -316,18 +317,52 @@ fun QMenuSheet(
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    "Peran demo",
+                    "Pengaturan tampilan",
                     style = MaterialTheme.typography.labelMedium,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
                 )
-                roles.forEach { role ->
-                    MenuRow(
-                        label = role,
-                        selected = role == currentRole,
-                        icon = null,
-                        onClick = { onRoleSelected(role); onClose() },
-                    )
+                val context = LocalContext.current
+                val isDark = ThemePrefs.darkMode
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.outlinedCardColors(containerColor = cs.surface),
+                    border = BorderStroke(1.dp, cs.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { ThemePrefs.setDarkMode(context, !isDark) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Mode gelap",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = cs.onSurface,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (isDark) "Aktif · tema gelap" else "Nonaktif · tema terang (default)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = isDark,
+                            onCheckedChange = { ThemePrefs.setDarkMode(context, it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = cs.onPrimary,
+                                checkedTrackColor = cs.primary,
+                                uncheckedThumbColor = cs.outline,
+                                uncheckedTrackColor = cs.surfaceVariant,
+                                uncheckedBorderColor = cs.outline,
+                            ),
+                        )
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(

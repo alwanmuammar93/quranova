@@ -57,13 +57,12 @@ import id.quranova.app.data.AuthRepository
 import id.quranova.app.data.Profile
 import id.quranova.app.ui.components.PrimaryButton
 import id.quranova.app.ui.components.QCard
-import id.quranova.app.ui.components.SecondaryButton
 import id.quranova.app.ui.theme.LocalExtendedColors
 import id.quranova.app.ui.theme.QTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
+fun LoginScreen(onSignedIn: (Profile) -> Unit) {
     var register by remember { mutableStateOf(false) }
     var nim by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
@@ -117,7 +116,7 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
                     border = BorderStroke(1.dp, cs.outlineVariant),
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.logo_quranova),
+                        painter = painterResource(id = R.drawable.logo_quranova_full),
                         contentDescription = "Logo QURANOVA",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -236,12 +235,6 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit, onDemo: () -> Unit) {
                     color = cs.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 8.dp),
-                )
-
-                Spacer(Modifier.height(20.dp))
-                SecondaryButton(
-                    text = "Masuk mode demo (data contoh)",
-                    onClick = onDemo,
                 )
             }
         }

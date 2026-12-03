@@ -1,10 +1,14 @@
 package id.quranova.app.ui.theme
 
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
 val LightColorScheme = lightColorScheme(
@@ -40,12 +44,12 @@ val DarkColorScheme = darkColorScheme(
     onPrimary = NavyInk,
     primaryContainer = SlateSecondary,
     onPrimaryContainer = CoolOffWhite,
-    secondary = SlateSecondary,
-    onSecondary = CoolOffWhite,
+    secondary = DarkSecondary,
+    onSecondary = NavyInk,
     secondaryContainer = DarkSurfaceVariant,
-    onSecondaryContainer = OutlineLight,
-    tertiary = EmeraldTertiary,
-    onTertiary = PureWhite,
+    onSecondaryContainer = CoolOffWhite,
+    tertiary = DarkEmeraldTertiary,
+    onTertiary = NavyInk,
     tertiaryContainer = OnTertiaryContainerLight,
     onTertiaryContainer = TertiaryContainerLight,
     background = NavyInk,
@@ -54,16 +58,41 @@ val DarkColorScheme = darkColorScheme(
     onSurface = CoolOffWhite,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = OutlineLight,
-    outline = SlateSecondary,
-    outlineVariant = SlateSecondary,
+    outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant,
     error = DarkError,
     onError = DarkOnError,
     scrim = Color(0x88000000),
 )
 
+/**
+ * Pengaturan tema aplikasi (default: Light Mode).
+ * Pilihan pengguna disimpan di SharedPreferences agar bertahan saat aplikasi dibuka ulang.
+ */
+object ThemePrefs {
+    private const val PREFS_NAME = "quranova_ui_prefs"
+    private const val KEY_DARK_MODE = "dark_mode"
+
+    var darkMode by mutableStateOf(false)
+        private set
+
+    fun init(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        darkMode = prefs.getBoolean(KEY_DARK_MODE, false)
+    }
+
+    fun setDarkMode(context: Context, enabled: Boolean) {
+        darkMode = enabled
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_DARK_MODE, enabled)
+            .apply()
+    }
+}
+
 @Composable
 fun QTheme(
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = ThemePrefs.darkMode,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

@@ -324,7 +324,7 @@ fun PjBookingScreen(onOpenRiwayat: () -> Unit) {
             onConfirm = { reason ->
                 val p = Live.profile
                 if (p == null || bookingId == null) {
-                    Toast.makeText(context, "Booking demo tidak tersimpan", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Sesi booking tidak ditemukan", Toast.LENGTH_LONG).show()
                     cancelOpen = false
                 } else if (!busy) {
                     busy = true

@@ -196,27 +196,6 @@ fun SurahRow(data: SurahRowData, onClick: (() -> Unit)? = null) {
                 }
             }
         }
-        if (data.note != null) {
-            Spacer(Modifier.height(8.dp))
-            val isRevision = resolvedStatus == MemorizationStatus.PERLU_PERBAIKAN
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.small)
-                    .background(
-                        if (isRevision) ext.hafalanRevisi.container.copy(alpha = 0.5f) else cs.surfaceVariant.copy(alpha = 0.6f),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = data.note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isRevision) ext.hafalanRevisi.onContainer else cs.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
 }
 

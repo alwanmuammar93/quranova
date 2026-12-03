@@ -81,45 +81,52 @@ fun MentorBimbinganScreen(
     onOpenHafalan: () -> Unit,
     onOpenJadwal: () -> Unit,
 ) {
-    val w = Weights()
-    val list = Sample.akhwatProgress
-    val mentorName = if (groupName.startsWith("Akhwat")) Sample.mentorAkhwat.name else Sample.mentorIkhwan.name
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val w = Sample.weights ?: Weights()
+    val list = Sample.progress.filter { it.student.group == groupName }.ifEmpty { Sample.progress }
+    val activeGroup = Sample.mentorGroups.firstOrNull { it.name == groupName } ?: Sample.mentorGroups.firstOrNull()
+    val mentorName = Live.profile?.name ?: if (groupName.startsWith("Akhwat")) Sample.mentorAkhwat.name else Sample.mentorIkhwan.name
     val mySlotCount = Sample.slots.count { it.mentor == mentorName }
-    val avgScore = list.map { it.recommended(w) }.average()
-    val avgHadir = list.map { it.attendancePct }.average()
+    val avgScore = if (list.isEmpty()) 0.0 else list.map { it.recommended(w) }.average()
+    val avgHadir = if (list.isEmpty()) 0.0 else list.map { it.attendancePct }.average()
     val tugasDone = list.sumOf { it.tugasDone }
-    val tugasTotal = list.size * 4
+    val tugasTotal = list.sumOf { it.tugasTotal }.coerceAtLeast(1)
     var openStudent by remember { mutableStateOf<Progress?>(null) }
     var query by remember { mutableStateOf("") }
     val mentorScores = remember { mutableStateMapOf<String, Double>() }
-    val lagging = list.minBy { it.recommended(w) }
+    val lagging = list.minByOrNull { it.recommended(w) }
 
-    PageHead("List Pementoring", "$groupName · ${list.size} mahasiswa · Pertemuan 7 dari 16")
+    PageHead("List Pementoring", "$groupName · ${list.size} mahasiswa · ${Sample.classInfo.meetingsTotal} pertemuan")
     Text(
-        "${lagging.student.name} tertinggal: ${lagging.hadir} dari ${lagging.meetingsHeld} hadir, " +
-            "${lagging.surahPassed} surah lulus, nilai rekomendasi ${fmt1(lagging.recommended(w))}.",
+        if (lagging != null) {
+            "${lagging.student.name} tertinggal: ${lagging.hadir} dari ${lagging.meetingsHeld} hadir, " +
+                "${lagging.surahPassed} surah lulus, nilai rekomendasi ${fmt1(lagging.recommended(w))}."
+        } else {
+            "Belum ada mahasiswa terdaftar pada kelompok $groupName."
+        },
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(14.dp))
-    PrimaryButton("Catat presensi pertemuan 7", onClick = onOpenPresensi)
+    PrimaryButton("Catat presensi", onClick = onOpenPresensi)
     Spacer(Modifier.height(10.dp))
     QCard(onClick = onOpenJadwal) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Atur jadwal bimbingan", fontSize = 14.sp, color = Q.text)
+                Text("Atur jadwal bimbingan", fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     "$mySlotCount dari 3 slot dipublikasikan untuk War Booking PJ",
                     fontSize = 11.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Text("Buka", fontSize = 12.sp, color = Q.ink)
+            Text("Buka", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -127,9 +134,9 @@ fun MentorBimbinganScreen(
     QCard(padding = 0) {
         Row(Modifier.fillMaxWidth()) {
             MiniStat("Hadir", "${fmtScore(avgHadir)}%", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("Tugas", "$tugasDone/$tugasTotal", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(52.dp).background(Q.rule))
+            Box(Modifier.width(1.dp).height(52.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
             MiniStat("Rata-rata", fmt1(avgScore), Modifier.weight(1f))
         }
     }
@@ -160,31 +167,31 @@ fun MentorBimbinganScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.student.name, fontSize = 14.sp, lineHeight = 19.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(p.student.name, fontSize = 14.sp, lineHeight = 19.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "${p.hadir}/${p.meetingsHeld} hadir · ${p.tugasDone}/4 tugas · ${p.surahPassed}/25 surah",
+                            "${p.hadir}/${p.meetingsHeld} hadir · ${p.tugasDone}/${p.tugasTotal} tugas · ${p.surahPassed}/25 surah",
                             fontSize = 11.sp,
-                            color = Q.muted,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(fmt1(score), fontFamily = GeistMono, fontSize = 14.sp, color = Q.text)
+                        Text(fmt1(score), fontFamily = GeistMono, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(2.dp))
                         if (capped) {
                             StatusPill("A terkunci", Tone.WARNING)
                         } else {
-                            Text(letter, fontSize = 11.sp, color = if (score < 60) Q.negative else Q.muted)
+                            Text(letter, fontSize = 11.sp, color = if (score < 60) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             if (rows.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Tidak ada mahasiswa yang cocok dengan pencarian.", fontSize = 13.sp, color = Q.muted)
+                    Text("Tidak ada mahasiswa yang cocok dengan pencarian.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -194,18 +201,39 @@ fun MentorBimbinganScreen(
         "Progres diagregasi otomatis dari presensi, tugas, kuis, dan hafalan. Nilai mentoring diisi manual di tiap mahasiswa.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     openStudent?.let { p ->
         MentorStudentSheet(
             p = p,
             w = w,
-            savedScore = mentorScores[p.student.id],
+            savedScore = mentorScores[p.student.id] ?: p.mentorScore.takeIf { it > 0.0 },
             onClose = { openStudent = null },
             onSave = { value ->
-                mentorScores[p.student.id] = value
-                openStudent = null
+                val profile = Live.profile
+                val sid = p.student.id.toLongOrNull()
+                val gid = activeGroup?.id?.toLongOrNull() ?: Live.myGroupId
+                val cid = activeGroup?.classId
+                if (profile == null || sid == null || gid == null || cid == null) {
+                    Toast.makeText(context, "Data kelompok/kelas belum lengkap untuk menyimpan nilai", Toast.LENGTH_LONG).show()
+                } else {
+                    scope.launch {
+                        RepoWrite.saveMentorScore(
+                            studentId = sid,
+                            classId = cid,
+                            groupId = gid,
+                            score = value,
+                        ).onSuccess {
+                            mentorScores[p.student.id] = value
+                            openStudent = null
+                            Toast.makeText(context, "Nilai mentoring ${p.student.name} tersimpan", Toast.LENGTH_SHORT).show()
+                            Sync.refresh(profile)
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal menyimpan nilai mentoring", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
             },
         )
     }
@@ -221,9 +249,9 @@ private fun ProgressScore(p: Progress, w: Weights, mentor: Double): Double =
 @Composable
 fun MiniStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(vertical = 12.dp, horizontal = 14.dp)) {
-        Text(label, fontSize = 11.sp, color = Q.muted)
+        Text(label, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
-        Text(value, fontFamily = GeistMono, fontSize = 18.sp, color = Q.text)
+        Text(value, fontFamily = GeistMono, fontSize = 18.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -246,7 +274,7 @@ private fun MentorStudentSheet(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(Modifier.fillMaxSize(), color = Q.ground) {
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -260,18 +288,18 @@ private fun MentorStudentSheet(
                         Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
                 }
-                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = Q.text)
+                Text(p.student.name, fontSize = 22.sp, lineHeight = 28.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = Q.muted)
+                Text("${p.student.nim} · ${p.student.group}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(14.dp))
 
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = Q.text)
-                    Text("  $letter", fontSize = 20.sp, color = Q.text, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(fmt1(score), fontFamily = GeistMono, fontSize = 40.sp, lineHeight = 44.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                    Text("  $letter", fontSize = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 6.dp))
                     Spacer(Modifier.weight(1f))
                     if (capped) StatusPill("Belum layak A", Tone.WARNING)
                 }
-                Text("Rekomendasi dengan penilaian mentoring ${fmt1(mentor)}", fontSize = 11.sp, color = Q.faint)
+                Text("Rekomendasi dengan penilaian mentoring ${fmt1(mentor)}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 if (capped) {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -280,7 +308,7 @@ private fun MentorStudentSheet(
                             ". Lengkapi syarat agar A terbuka.",
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
-                        color = Q.warnInk,
+                        color = id.quranova.app.ui.theme.LocalExtendedColors.current.statusPending.onContainer,
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -293,7 +321,7 @@ private fun MentorStudentSheet(
                     ScoreBarRow("Progres mentoring", w.mentor, mentor)
                 }
 
-                SectionHead("Kehadiran 7 pertemuan")
+                SectionHead("Kehadiran (${p.hadir} dari ${p.meetingsHeld} pertemuan)")
                 QCard { AttendanceStrip(p.attendance) }
 
                 SectionHead("Nilai Progres Mentoring")
@@ -301,7 +329,7 @@ private fun MentorStudentSheet(
                     "Diisi manual oleh Pementor: kedisiplinan, adab, dan keaktifan selama bimbingan.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    color = Q.muted,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -309,8 +337,8 @@ private fun MentorStudentSheet(
                         Modifier
                             .width(96.dp)
                             .height(48.dp)
-                            .background(Q.surface, RoundedCornerShape(6.dp))
-                            .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                            .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
@@ -318,12 +346,12 @@ private fun MentorStudentSheet(
                             value = mentorText,
                             onValueChange = { input -> mentorText = input.filter { it.isDigit() }.take(3) },
                             singleLine = true,
-                            textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = Q.text),
-                            cursorBrush = SolidColor(Q.ink),
+                            textStyle = TextStyle(fontFamily = GeistMono, fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text("dari 100 · wajib di atas C (60)", fontSize = 12.sp, color = Q.muted)
+                    Text("dari 100 · wajib di atas C (60)", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -333,8 +361,8 @@ private fun MentorStudentSheet(
                             Modifier
                                 .weight(1f)
                                 .height(40.dp)
-                                .background(if (selected) Q.ink else Q.surface, RoundedCornerShape(6.dp))
-                                .border(1.dp, if (selected) Q.ink else Q.control, RoundedCornerShape(6.dp))
+                                .background(if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
+                                .border(1.dp, if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                                 .clickable { mentorText = option.toString() },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -342,7 +370,7 @@ private fun MentorStudentSheet(
                                 option.toString(),
                                 fontFamily = GeistMono,
                                 fontSize = 12.sp,
-                                color = if (selected) Q.white else Q.text,
+                                color = if (selected) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -363,46 +391,59 @@ private fun MentorStudentSheet(
 fun MentorPresensiScreen(groupName: String) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val list = Sample.akhwatProgress
-    val extraSessions = remember { mutableStateListOf<AttendanceSession>() }
-    val sessions = Sample.attendanceSessions + extraSessions
-    var meeting by remember { mutableStateOf(Sample.attendanceSessions.lastOrNull()?.meeting ?: 7) }
-    val marks = remember {
-        mutableStateMapOf<String, AttendanceKind>().apply {
-            list.forEachIndexed { index, p ->
-                put("$meeting:${p.student.id}", if (index == 5 || index == 8) AttendanceKind.IZIN else AttendanceKind.HADIR)
-            }
-        }
-    }
+    val list = Sample.progress.filter { it.student.group == groupName }.ifEmpty { Sample.progress }
+    val activeGroupId = Sample.mentorGroups.firstOrNull { it.name == groupName }?.id?.toLongOrNull() ?: Live.myGroupId
+    val sessions = Sample.attendanceSessions
+    var meeting by remember(sessions) { mutableStateOf(sessions.lastOrNull()?.meeting ?: 1) }
+    val marks = remember { mutableStateMapOf<String, AttendanceKind>() }
     var savedMeeting by remember { mutableStateOf<Int?>(null) }
     var newSession by remember { mutableStateOf(false) }
+    var creatingSession by remember { mutableStateOf(false) }
     val notes = remember { mutableStateMapOf<String, String>() }
     var noteFor by remember { mutableStateOf<Pair<String, AttendanceKind>?>(null) }
-
-    fun markFor(studentId: String): AttendanceKind =
-        marks["$meeting:$studentId"] ?: AttendanceKind.HADIR
 
     val session = sessions.firstOrNull { it.meeting == meeting }
         ?: sessions.firstOrNull()
         ?: AttendanceSession(meeting, "-", "Belum ada sesi", AttendanceKind.HADIR)
+    val savedAttendance = Sample.savedAttendance
+
+    fun markFor(studentId: String): AttendanceKind {
+        marks["$meeting:$studentId"]?.let { return it }
+        val sid = session.id
+        if (sid != null) {
+            savedAttendance["$sid:$studentId"]?.first?.let { savedKind ->
+                if (savedKind != AttendanceKind.BELUM) return savedKind
+            }
+        }
+        return AttendanceKind.HADIR
+    }
+
+    fun noteForStudent(studentId: String): String? {
+        notes["$meeting:$studentId"]?.let { return it }
+        val sid = session.id ?: return null
+        return savedAttendance["$sid:$studentId"]?.second
+    }
+
     val hadir = list.count { markFor(it.student.id) == AttendanceKind.HADIR }
 
-    PageHead("Presensi", "$groupName · ${session.date} · Pertemuan $meeting")
+    PageHead("Presensi", "$groupName · ${session.date} · Pertemuan ${session.meeting}")
     Text(
         "Topik: ${session.topic}. ${list.size} mahasiswa, $hadir hadir.",
         fontSize = 13.sp,
-        color = Q.text,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
     Spacer(Modifier.height(12.dp))
-    FilterChips(
-        options = sessions.map { "Pertemuan ${it.meeting}" },
-        selected = "Pertemuan $meeting",
-        onSelect = { label -> meeting = label.filter { it.isDigit() }.toInt() },
-    )
-    Spacer(Modifier.height(8.dp))
-    SecondaryButton("Sesi baru", onClick = { newSession = true })
+    if (sessions.isNotEmpty()) {
+        FilterChips(
+            options = sessions.map { "Pertemuan ${it.meeting}" },
+            selected = "Pertemuan ${session.meeting}",
+            onSelect = { label -> meeting = label.filter { it.isDigit() }.toInt() },
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+    SecondaryButton(if (creatingSession) "Membuat sesi…" else "Buat sesi pertemuan baru", onClick = { if (!creatingSession) newSession = true })
     Spacer(Modifier.height(12.dp))
 
     QCard(padding = 0) {
@@ -415,13 +456,13 @@ fun MentorPresensiScreen(groupName: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.student.name, fontSize = 13.sp, color = Q.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(p.student.name, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(2.dp))
-                        Text(p.student.nim, fontFamily = GeistMono, fontSize = 10.sp, color = Q.muted)
-                        val note = notes["$meeting:${p.student.id}"]
+                        Text(p.student.nim, fontFamily = GeistMono, fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                        val note = noteForStudent(p.student.id)
                         if (!note.isNullOrBlank()) {
                             Spacer(Modifier.height(2.dp))
-                            Text(note, fontSize = 10.sp, color = Q.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(note, fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Spacer(Modifier.width(6.dp))
@@ -431,8 +472,8 @@ fun MentorPresensiScreen(groupName: String) {
                             Modifier
                                 .padding(start = 3.dp)
                                 .size(width = 30.dp, height = 32.dp)
-                                .background(if (selected) Q.ink else Q.surface, RoundedCornerShape(4.dp))
-                                .border(1.dp, if (selected) Q.ink else Q.control, RoundedCornerShape(4.dp))
+                                .background(if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
+                                .border(1.dp, if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
                                 .clickable {
                                     marks["$meeting:${p.student.id}"] = kind
                                     savedMeeting = null
@@ -445,7 +486,7 @@ fun MentorPresensiScreen(groupName: String) {
                             Text(
                                 kind.label.first().toString(),
                                 fontSize = 12.sp,
-                                color = if (selected) Q.white else Q.muted,
+                                color = if (selected) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -458,16 +499,17 @@ fun MentorPresensiScreen(groupName: String) {
         "H hadir · I izin · S sakit · A alpa. Presensi tersambung ke laporan perkembangan dan dashboard Dosen.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(14.dp))
     PrimaryButton(
-        if (savedMeeting == meeting) "Presensi pertemuan $meeting tersimpan" else "Simpan presensi pertemuan $meeting",
+        if (savedMeeting == session.meeting) "Presensi pertemuan ${session.meeting} tersimpan" else "Simpan presensi pertemuan ${session.meeting}",
+        enabled = session.id != null && list.isNotEmpty(),
         onClick = {
             val profile = Live.profile
             val sid = session.id
             if (profile == null || sid == null) {
-                savedMeeting = meeting
+                Toast.makeText(context, "Buat sesi pertemuan terlebih dahulu", Toast.LENGTH_LONG).show()
             } else {
                 scope.launch {
                     var failed: String? = null
@@ -477,12 +519,13 @@ fun MentorPresensiScreen(groupName: String) {
                             sessionId = sid,
                             studentId = studentId,
                             status = markFor(p.student.id).name,
-                            notes = notes["$meeting:${p.student.id}"],
+                            notes = noteForStudent(p.student.id),
                         )
                         if (res.isFailure) failed = res.exceptionOrNull()?.message
                     }
                     if (failed == null) {
-                        savedMeeting = meeting
+                        savedMeeting = session.meeting
+                        Toast.makeText(context, "Presensi pertemuan ${session.meeting} tersimpan", Toast.LENGTH_SHORT).show()
                         Sync.refresh(profile)
                     } else {
                         Toast.makeText(context, failed, Toast.LENGTH_LONG).show()
@@ -492,24 +535,44 @@ fun MentorPresensiScreen(groupName: String) {
         },
     )
     Spacer(Modifier.height(8.dp))
-    if (savedMeeting == meeting) {
+    if (savedMeeting == session.meeting) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusPill("Tersimpan", Tone.POSITIVE)
             Spacer(Modifier.width(8.dp))
-            Text("$hadir hadir, ${list.size - hadir} tidak hadir", fontSize = 12.sp, color = Q.muted)
+            Text("$hadir hadir, ${list.size - hadir} tidak hadir", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
     if (newSession) {
-        val nextMeetingNumber = (sessions.maxOfOrNull { it.meeting } ?: 0) + 1
+        val nextMeetingNumber = ((sessions.maxOfOrNull { it.meeting } ?: 0) + 1).coerceAtMost(16)
         NewSessionDialog(
             nextMeeting = nextMeetingNumber,
-            onClose = { newSession = false },
-            onSave = { topic, date ->
-                val next = nextMeetingNumber
-                extraSessions.add(AttendanceSession(next, date, topic, AttendanceKind.HADIR))
-                meeting = next
-                newSession = false
+            onClose = { if (!creatingSession) newSession = false },
+            onSave = { topic, isoDate ->
+                val profile = Live.profile
+                val gid = activeGroupId
+                if (profile == null || gid == null) {
+                    Toast.makeText(context, "Kelompok belum terhubung, tarik ke bawah untuk menyegarkan", Toast.LENGTH_LONG).show()
+                } else if (!creatingSession) {
+                    creatingSession = true
+                    scope.launch {
+                        RepoWrite.createAttendanceSession(
+                            groupId = gid,
+                            mentorId = profile.id,
+                            meetingNumber = nextMeetingNumber,
+                            isoDate = isoDate,
+                            topic = topic,
+                        ).onSuccess {
+                            meeting = nextMeetingNumber
+                            newSession = false
+                            Toast.makeText(context, "Sesi pertemuan $nextMeetingNumber dibuat", Toast.LENGTH_SHORT).show()
+                            Sync.refresh(profile)
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: "Gagal membuat sesi", Toast.LENGTH_LONG).show()
+                        }
+                        creatingSession = false
+                    }
+                }
             },
         )
     }
@@ -541,25 +604,25 @@ private fun AttendanceNoteDialog(
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Catatan ${kind.label.lowercase()}", fontSize = 16.sp, color = Q.text)
+                Text("Catatan ${kind.label.lowercase()}", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text(studentName, fontSize = 12.sp, color = Q.muted)
+                Text(studentName, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 84.dp)
-                        .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                        .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                         .padding(10.dp),
                 ) {
                     if (text.isEmpty()) {
-                        Text("Contoh: izin acara keluarga, tugas menyusul.", fontSize = 13.sp, color = Q.faint)
+                        Text("Contoh: izin acara keluarga, tugas menyusul.", fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     BasicTextField(
                         value = text,
                         onValueChange = { text = it },
-                        textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = Q.text),
-                        cursorBrush = SolidColor(Q.ink),
+                        textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, lineHeight = 20.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -577,23 +640,24 @@ private fun NewSessionDialog(
     onSave: (String, String) -> Unit,
 ) {
     var topic by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("25 Nov 2026") }
+    var date by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+    val datePattern = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     Dialog(onDismissRequest = onClose) {
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(18.dp)) {
-                Text("Sesi pertemuan $nextMeeting", fontSize = 16.sp, color = Q.text)
+                Text("Sesi pertemuan $nextMeeting", fontSize = 16.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(4.dp))
-                Text("Sesi baru langsung tampil di pemilih pertemuan.", fontSize = 12.sp, color = Q.muted)
+                Text("Gunakan format tanggal YYYY-MM-DD (contoh: ${java.time.LocalDate.now()}).", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                SessionField("Tanggal", date) { date = it }
+                SessionField("Tanggal (YYYY-MM-DD)", date) { date = it }
                 Spacer(Modifier.height(10.dp))
                 SessionField("Topik", topic) { topic = it }
                 Spacer(Modifier.height(14.dp))
                 PrimaryButton(
                     "Buat sesi",
                     onClick = { onSave(topic.trim(), date.trim()) },
-                    enabled = topic.isNotBlank() && date.isNotBlank(),
+                    enabled = topic.isNotBlank() && datePattern.matches(date.trim()),
                 )
             }
         }
@@ -603,21 +667,21 @@ private fun NewSessionDialog(
 @Composable
 private fun SessionField(label: String, value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 12.sp, color = Q.muted)
+        Text(label, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 46.dp)
-                .border(1.dp, Q.control, RoundedCornerShape(6.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 13.dp),
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = Q.text),
-                cursorBrush = SolidColor(Q.ink),
+                textStyle = TextStyle(fontFamily = Geist, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

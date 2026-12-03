@@ -64,8 +64,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.quranova.app.data.Gender
 import id.quranova.app.ui.theme.GeistMono
+import id.quranova.app.ui.theme.HeroChipBg
+import id.quranova.app.ui.theme.HeroOnDarkPrimary
+import id.quranova.app.ui.theme.HeroOnDarkSecondary
+import id.quranova.app.ui.theme.HeroTrackBg
 import id.quranova.app.ui.theme.LocalExtendedColors
-import id.quranova.app.ui.theme.Q
 import id.quranova.app.ui.theme.QBrush
 import java.util.Locale
 
@@ -188,6 +191,43 @@ fun GradeAMilestoneBanner(
 }
 
 data class QStat(val label: String, val value: String, val unit: String? = null)
+
+/** Tinted Icon Box (DESIGN.md §7): ikon 20dp di kotak 40dp, primaryContainer + tint primary. */
+@Composable
+fun TintedIconBox(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(cs.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Header kartu: tinted icon + label kecil + slot trailing (badge/pill). */
+@Composable
+fun CardHeader(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TintedIconBox(icon)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (trailing != null) trailing()
+    }
+}
 
 @Composable
 fun StatStrip(stats: List<QStat>, columns: Int = stats.size) {
@@ -446,6 +486,7 @@ fun HeroScoreCard(
             .fillMaxWidth()
             .clip(shape)
             .background(QBrush.hero)
+            .border(1.dp, cs.outlineVariant.copy(alpha = 0.6f), shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(18.dp),
     ) {
@@ -453,7 +494,7 @@ fun HeroScoreCard(
             Text(
                 label,
                 style = MaterialTheme.typography.bodySmall,
-                color = cs.primaryContainer,
+                color = HeroOnDarkSecondary,
                 modifier = Modifier.weight(1f),
             )
             if (pill != null) {
@@ -470,12 +511,12 @@ fun HeroScoreCard(
                 fontSize = 38.sp,
                 lineHeight = 42.sp,
                 fontWeight = FontWeight.Bold,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
             )
             Text(
                 "  $letter",
                 style = MaterialTheme.typography.headlineSmall,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
         }
@@ -483,7 +524,7 @@ fun HeroScoreCard(
         Text(
             note,
             style = MaterialTheme.typography.bodySmall,
-            color = cs.primaryContainer,
+            color = HeroOnDarkSecondary,
         )
         Spacer(Modifier.height(16.dp))
         Box(
@@ -491,7 +532,7 @@ fun HeroScoreCard(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Q.heroTrack),
+                .background(HeroTrackBg),
         ) {
             if (animated > 0f) {
                 Box(
@@ -508,7 +549,7 @@ fun HeroScoreCard(
             Text(
                 left,
                 style = MaterialTheme.typography.labelSmall,
-                color = cs.primaryContainer,
+                color = HeroOnDarkSecondary,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -516,7 +557,7 @@ fun HeroScoreCard(
                 fontFamily = GeistMono,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = cs.onPrimary,
+                color = HeroOnDarkPrimary,
             )
         }
     }
@@ -527,13 +568,13 @@ private fun HeroChip(text: String) {
     Box(
         Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Q.heroChip)
+            .background(HeroChipBg)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = HeroOnDarkPrimary,
             maxLines = 1,
         )
     }
@@ -707,15 +748,20 @@ fun UnderlineTabs(options: List<String>, selected: String, onSelect: (String) ->
             options.forEach { option ->
                 val active = option == selected
                 Column(
-                    Modifier
-                        .clickable { onSelect(option) }
-                        .padding(horizontal = 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(option) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        option,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = option,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                         color = if (active) cs.primary else cs.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                     )
                     Box(
                         Modifier

@@ -31,7 +31,7 @@ data class ClassInfo(
     val department: String,
     val year: String,
     val dosen: String,
-    val meetingNow: Int = 7,
+    val meetingNow: Int = 0,
     val meetingsTotal: Int = 16,
     val combined: Boolean = false,
 )
@@ -46,6 +46,7 @@ data class Group(
     val members: Int,
     val combined: Boolean = false,
     val classCode: String = "",
+    val classId: Long? = null,
 )
 
 data class Student(
@@ -56,6 +57,7 @@ data class Student(
     val group: String,
     val isPj: Boolean = false,
     val registered: Boolean = true,
+    val classCode: String = "",
 )
 
 data class Weights(
@@ -82,8 +84,8 @@ data class Progress(
     val mentorScore: Double,
 ) {
     val hadir: Int get() = attendance.count { it == AttendanceKind.HADIR }
-    val meetingsHeld: Int get() = attendance.count { it != AttendanceKind.BELUM }.coerceAtLeast(1)
-    val attendancePct: Double get() = hadir * 100.0 / meetingsHeld
+    val meetingsHeld: Int get() = attendance.count { it != AttendanceKind.BELUM }
+    val attendancePct: Double get() = if (meetingsHeld == 0) 0.0 else hadir * 100.0 / meetingsHeld
     val hafalanPct: Double get() = surahPassed * 100.0 / 25.0
 
     fun recommended(w: Weights): Double =
@@ -122,6 +124,18 @@ fun letterFor(score: Double, surahPassed: Int = 25, mentorScore: Double = 100.0)
     // Syarat Dosen: A hanya jika >=20 surah lulus dan mentoring di atas C.
     return if (raw == "A" && (surahPassed < 20 || mentorScore < 60.0)) "A-" else raw
 }
+
+data class ApprovedGrade(
+    val studentId: Long,
+    val score: Double,
+    val letter: String,
+    val siakadContribution: Double,
+    val preNotes: String?,
+    val postNotes: String?,
+    val approvedBy: String,
+    val approvedAt: String,
+    val weightVersion: Int,
+)
 
 data class Surah(
     val number: Int,
@@ -267,6 +281,8 @@ data class QuestionItem(
     val question: String,
     val active: Boolean,
     val answer: String,
+    val id: Long? = null,
+    val options: List<String> = emptyList(),
 )
 
 data class WhitelistEntry(
@@ -275,7 +291,7 @@ data class WhitelistEntry(
     val gender: Gender,
     val registered: Boolean,
     val isPj: Boolean = false,
-    val classCode: String = "TI 1A",
+    val classCode: String = "",
     val groupName: String? = null,
     val verified: Boolean = false,
     val userId: Long? = null,

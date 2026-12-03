@@ -68,7 +68,7 @@ fun AdminBobotScreen() {
         else "Total bobot 100%. Perubahan membuat versi baru tanpa mengubah nilai yang sudah disahkan.",
         fontSize = 13.sp,
         lineHeight = 19.sp,
-        color = if (changed) Q.negative else Q.text,
+        color = if (changed) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp),
     )
 
@@ -87,12 +87,12 @@ fun AdminBobotScreen() {
         DividerLine()
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Total", fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+            Text("Total", fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             Text(
                 "$total%",
                 fontFamily = GeistMono,
                 fontSize = 20.sp,
-                color = if (changed) Q.negative else Q.text,
+                color = if (changed) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.width(10.dp))
             StatusPill(if (changed) "Belum pas" else "Pas 100%", if (changed) Tone.NEGATIVE else Tone.POSITIVE)
@@ -111,7 +111,7 @@ fun AdminBobotScreen() {
             "Syarat A: $minSurah dari 25 surah wajib lulus dan nilai mentoring di atas C (≥60). Kontribusi $siakad% dihitung dari nilai akhir yang disahkan Dosen.",
             fontSize = 11.sp,
             lineHeight = 16.sp,
-            color = Q.muted,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
@@ -134,7 +134,7 @@ fun AdminBobotScreen() {
         "Admin hanya dapat mengubah bobot. Pengesahan nilai tetap milik Dosen Pengampu.",
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        color = Q.faint,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     if (confirm) {
@@ -176,13 +176,13 @@ fun AdminBobotScreen() {
 @Composable
 private fun WeightStepper(label: String, value: Int, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, color = Q.text, modifier = Modifier.weight(1f))
+        Text(label, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         StepperButton("−", enabled = value > 0) { onChange(value - 5) }
         Text(
             "$value%",
             fontFamily = GeistMono,
             fontSize = 15.sp,
-            color = Q.text,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(52.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -200,13 +200,13 @@ private fun CountStepper(
     onChange: (Int) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.sp, color = Q.text, modifier = Modifier.weight(1f))
+        Text(label, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         StepperButton("−", enabled = value > min) { onChange(value - 1) }
         Text(
             "$value$suffix",
             fontFamily = GeistMono,
             fontSize = 14.sp,
-            color = Q.text,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(52.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -219,19 +219,19 @@ private fun StepperButton(sign: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .size(36.dp)
-            .background(if (enabled) Q.surface else Q.raised, RoundedCornerShape(6.dp))
-            .border(1.dp, if (enabled) Q.control else Q.raised, RoundedCornerShape(6.dp))
+            .background(if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.surface else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
+            .border(1.dp, if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.outline else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
             .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(sign, fontSize = 16.sp, color = if (enabled) Q.text else Q.faint)
+        Text(sign, fontSize = 16.sp, color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun ImpactRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, fontSize = 13.sp, color = Q.muted, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 12.sp, color = Q.text)
+        Text(label, fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
     }
 }
