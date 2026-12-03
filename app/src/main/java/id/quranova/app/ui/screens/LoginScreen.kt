@@ -545,22 +545,19 @@ private fun AuthFormScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        top = if (isRegister) 12.dp else 44.dp,
-                        bottom = if (isRegister) 22.dp else 56.dp,
-                    ),
+                    .padding(top = 44.dp, bottom = 56.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_quranova_white),
                     contentDescription = "Logo QURANOVA",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(if (isRegister) 68.dp else 112.dp),
+                    modifier = Modifier.size(112.dp),
                 )
-                Spacer(Modifier.height(if (isRegister) 8.dp else 12.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = "QURANOVA",
-                    style = (if (isRegister) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
+                    style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.6.sp,
                     ),
