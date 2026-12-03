@@ -175,20 +175,20 @@ private fun AuthHeroCanvasBackground(modifier: Modifier = Modifier) {
             val hair = 0.9.dp.toPx()
 
             val wave1 = Path().apply {
-                moveTo(w * 0.36f, -h * 0.04f)
-                cubicTo(w * 0.54f, h * 0.16f, w * 0.78f, h * 0.06f, w * 1.08f, h * 0.24f)
+                moveTo(w * 0.34f, -h * 0.03f)
+                cubicTo(w * 0.52f, h * 0.22f, w * 0.78f, h * 0.12f, w * 1.08f, h * 0.34f)
             }
             drawPath(wave1, HeroOnDarkPrimary.copy(alpha = 0.11f), style = Stroke(thin, cap = StrokeCap.Round))
 
             val wave2 = Path().apply {
-                moveTo(w * 0.48f, -h * 0.06f)
-                cubicTo(w * 0.66f, h * 0.20f, w * 0.86f, h * 0.12f, w * 1.10f, h * 0.30f)
+                moveTo(w * 0.46f, -h * 0.05f)
+                cubicTo(w * 0.66f, h * 0.28f, w * 0.86f, h * 0.20f, w * 1.10f, h * 0.40f)
             }
             drawPath(wave2, HeroOnDarkPrimary.copy(alpha = 0.07f), style = Stroke(hair, cap = StrokeCap.Round))
 
             val arcLeft = Path().apply {
-                moveTo(-w * 0.05f, h * 0.20f)
-                cubicTo(w * 0.12f, h * 0.14f, w * 0.24f, h * 0.26f, w * 0.38f, h * 0.34f)
+                moveTo(-w * 0.05f, h * 0.26f)
+                cubicTo(w * 0.14f, h * 0.18f, w * 0.26f, h * 0.34f, w * 0.42f, h * 0.44f)
             }
             drawPath(arcLeft, HeroOnDarkPrimary.copy(alpha = 0.08f), style = Stroke(hair, cap = StrokeCap.Round))
         }
@@ -545,21 +545,24 @@ private fun AuthFormScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 20.dp),
+                    .padding(
+                        top = if (isRegister) 12.dp else 44.dp,
+                        bottom = if (isRegister) 22.dp else 56.dp,
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_quranova_white),
                     contentDescription = "Logo QURANOVA",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(if (isRegister) 64.dp else 80.dp),
+                    modifier = Modifier.size(if (isRegister) 68.dp else 112.dp),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(if (isRegister) 8.dp else 12.dp))
                 Text(
                     text = "QURANOVA",
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = (if (isRegister) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall).copy(
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.2.sp,
+                        letterSpacing = 2.6.sp,
                     ),
                     color = HeroOnDarkPrimary,
                 )
