@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
@@ -71,22 +73,32 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
     var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Registrasi mahasiswa hanya perlu NIM + nama + kata sandi. Email login dibuat
+    // otomatis dari NIM agar mahasiswa tidak perlu mengarang alamat email.
+    var manualEmail by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    val autoEmail = if (nim.isNotBlank()) "$nim@student.quranova.app" else ""
+    val effectiveEmail = if (register && !manualEmail) autoEmail else email
 
     fun submit() {
         error = null
-        if (email.isBlank() || password.isBlank()) {
-            error = "Email dan kata sandi wajib diisi."
+        if (effectiveEmail.isBlank() || password.isBlank()) {
+            error = if (register && !manualEmail) "NIM dan kata sandi wajib diisi." else "Email dan kata sandi wajib diisi."
             return
         }
         if (register && (nim.isBlank() || name.isBlank())) {
             error = "NIM dan nama lengkap wajib diisi."
             return
         }
+        if (register && manualEmail && (!email.contains("@") || !email.contains("."))) {
+            error = "Format email tidak valid."
+            return
+        }
         busy = true
         scope.launch {
             val result = if (register) {
-                AuthRepository.signUpStudent(nim, name, email, password)
+                AuthRepository.signUpStudent(nim, name, effectiveEmail, password)
             } else {
                 AuthRepository.signIn(email, password)
             }
@@ -173,15 +185,59 @@ fun LoginScreen(onSignedIn: (Profile) -> Unit) {
                         Spacer(Modifier.height(12.dp))
                     }
 
-                    AuthField(
-                        label = "Email",
-                        value = email,
-                        onChange = { email = it },
-                        placeholder = "nama@kampus.ac.id",
-                        keyboard = KeyboardType.Email,
-                        leadingIcon = Icons.Rounded.Email,
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    if (register && !manualEmail) {
+                        // Email dibuat otomatis dari NIM; tampilkan pratinjau sebagai info.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(cs.surfaceVariant)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Column {
+                                Text(
+                                    "Email login dibuat otomatis",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    autoEmail.ifBlank { "Isi NIM untuk melihat email" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (autoEmail.isBlank()) cs.onSurfaceVariant else cs.onSurface,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(
+                            onClick = { manualEmail = true; email = "" },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        ) {
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = cs.primary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Pakai email sendiri", style = MaterialTheme.typography.labelMedium, color = cs.primary)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    } else {
+                        AuthField(
+                            label = "Email",
+                            value = email,
+                            onChange = { email = it.trim() },
+                            placeholder = "nama@kampus.ac.id",
+                            keyboard = KeyboardType.Email,
+                            leadingIcon = Icons.Rounded.Email,
+                        )
+                        if (register) {
+                            Spacer(Modifier.height(4.dp))
+                            TextButton(
+                                onClick = { manualEmail = false; email = "" },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                            ) {
+                                Text("Kembali ke email otomatis dari NIM", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
 
                     AuthField(
                         label = "Kata sandi",

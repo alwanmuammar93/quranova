@@ -101,6 +101,7 @@ object Sync {
             val cls = scopedClasses.firstOrNull { it.id == scopedGroups.firstOrNull()?.classId } ?: scopedClasses.first()
             Live.classes = scopedClasses.map { c ->
                 ClassInfo(
+                    id = c.id,
                     code = c.code,
                     short = shortClass(c.code),
                     name = c.name,
@@ -199,6 +200,7 @@ object Sync {
                 registered = w.isRegistered,
                 isPj = w.isPj,
                 classCode = classes.firstOrNull { it.id == w.classId }?.let { shortClass(it.code) } ?: "",
+                classId = w.classId,
                 groupName = groups.firstOrNull { it.id == w.groupId }?.name,
                 verified = w.isVerified,
                 userId = w.registeredUserId,
@@ -253,6 +255,7 @@ object Sync {
         val materials = Repo.materials(myGroupIds)
         Live.materials = materials.sortedBy { it.meeting }.map { m ->
             Material(
+                id = m.id,
                 meeting = m.meeting,
                 title = m.title,
                 summary = m.content ?: "",
@@ -265,6 +268,12 @@ object Sync {
         val assignments = Repo.assignments(myGroupIds)
         val subs = Repo.submissions(assignments.map { it.id })
         val myLatest = subs.filter { it.studentId == profile.id && it.isLatest }.associateBy { it.assignmentId }
+        val collectedByAssignment = subs
+            .filter { it.isLatest }
+            .map { it.assignmentId to it.studentId }
+            .distinct()
+            .groupingBy { it.first }
+            .eachCount()
         Live.assignments = assignments.map { a ->
             val s = myLatest[a.id]
             Assignment(
@@ -280,6 +289,8 @@ object Sync {
                 feedback = s?.feedback,
                 summary = s?.summary,
                 fileUrl = s?.fileUrl,
+                links = a.links,
+                collected = collectedByAssignment[a.id] ?: 0,
             )
         }
 
