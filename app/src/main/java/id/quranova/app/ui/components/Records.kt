@@ -53,7 +53,7 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
                         .background(
                             when (kind) {
                                 AttendanceKind.HADIR -> ext.presensiHadir.onContainer
-                                AttendanceKind.IZIN -> cs.primaryContainer
+                                AttendanceKind.IZIN -> ext.groupIkhwan.container
                                 AttendanceKind.SAKIT -> ext.presensiIzin.container
                                 AttendanceKind.ALPA -> ext.presensiAlpa.container
                                 AttendanceKind.BELUM -> cs.surfaceVariant
@@ -61,7 +61,7 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
                         )
                         .then(
                             when (kind) {
-                                AttendanceKind.IZIN -> Modifier.border(1.dp, cs.secondary, RoundedCornerShape(4.dp))
+                                AttendanceKind.IZIN -> Modifier.border(1.dp, ext.groupIkhwan.onContainer, RoundedCornerShape(4.dp))
                                 AttendanceKind.SAKIT -> Modifier.border(1.dp, ext.presensiIzin.onContainer, RoundedCornerShape(4.dp))
                                 AttendanceKind.ALPA -> Modifier.border(1.dp, ext.presensiAlpa.onContainer, RoundedCornerShape(4.dp))
                                 else -> Modifier
@@ -71,32 +71,43 @@ fun AttendanceStrip(kinds: List<AttendanceKind>, total: Int = 16) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(ext.presensiHadir.onContainer, "Hadir")
-                LegendItem(cs.primaryContainer, "Izin", border = cs.secondary)
-                LegendItem(ext.presensiIzin.container, "Sakit", border = ext.presensiIzin.onContainer)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(ext.presensiAlpa.container, "Alpa", border = ext.presensiAlpa.onContainer)
-                LegendItem(cs.surfaceVariant, "Belum")
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LegendItem(ext.presensiHadir.onContainer, "Hadir", textColor = ext.presensiHadir.onContainer)
+            LegendItem(ext.groupIkhwan.container, "Izin", border = ext.groupIkhwan.onContainer, textColor = ext.groupIkhwan.onContainer)
+            LegendItem(ext.presensiIzin.container, "Sakit", border = ext.presensiIzin.onContainer, textColor = ext.presensiIzin.onContainer)
+            LegendItem(ext.presensiAlpa.container, "Alpa", border = ext.presensiAlpa.onContainer, textColor = ext.presensiAlpa.onContainer)
+            LegendItem(cs.surfaceVariant, "Belum", textColor = cs.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String, border: Color? = null) {
+private fun LegendItem(
+    color: Color,
+    label: String,
+    border: Color? = null,
+    textColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .size(10.dp)
+                .size(9.dp)
                 .clip(RoundedCornerShape(3.dp))
                 .background(color)
                 .then(if (border != null) Modifier.border(1.dp, border, RoundedCornerShape(3.dp)) else Modifier),
         )
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(4.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = textColor,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

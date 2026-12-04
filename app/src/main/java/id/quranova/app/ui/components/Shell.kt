@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +57,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.quranova.app.R
+import id.quranova.app.ui.theme.HeroChipBg
+import id.quranova.app.ui.theme.HeroOnDarkPrimary
+import id.quranova.app.ui.theme.HeroOnDarkSecondary
+import id.quranova.app.ui.theme.QBrush
 import id.quranova.app.ui.theme.ThemePrefs
 
 data class NavItem(val key: String, val label: String, val icon: ImageVector)
@@ -104,56 +110,130 @@ fun QTopBar(
     subtitle: String,
     onMenu: () -> Unit,
     onSubtitleClick: (() -> Unit)? = null,
+    userName: String = "",
 ) {
-    val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().background(cs.surface)) {
-        Row(
-            modifier = Modifier
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(headerShape)
+            .background(QBrush.hero),
+    ) {
+        // Aksen garis putih abstrak tipis agar curved header terlihat lebih hidup tanpa mengganggu keterbacaan.
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            val thin = 1.25.dp.toPx()
+            val hair = 0.9.dp.toPx()
+
+            // Lengkungan abstrak halus 1 (kanan atas menyapu ke tengah bawah)
+            val wave1 = Path().apply {
+                moveTo(w * 0.42f, -h * 0.12f)
+                cubicTo(w * 0.56f, h * 0.52f, w * 0.78f, h * 0.18f, w * 1.06f, h * 0.72f)
+            }
+            drawPath(
+                path = wave1,
+                color = HeroOnDarkPrimary.copy(alpha = 0.11f),
+                style = Stroke(width = thin, cap = StrokeCap.Round),
+            )
+
+            // Lengkungan gema paralel 2 (sedikit bergeser agar terasa berlapis)
+            val wave2 = Path().apply {
+                moveTo(w * 0.54f, -h * 0.15f)
+                cubicTo(w * 0.68f, h * 0.58f, w * 0.86f, h * 0.34f, w * 1.08f, h * 0.94f)
+            }
+            drawPath(
+                path = wave2,
+                color = HeroOnDarkPrimary.copy(alpha = 0.07f),
+                style = Stroke(width = hair, cap = StrokeCap.Round),
+            )
+
+            // Busur halus di sudut kiri bawah (keseimbangan visual ringan)
+            val arcLeft = Path().apply {
+                moveTo(-w * 0.04f, h * 0.68f)
+                cubicTo(w * 0.10f, h * 0.54f, w * 0.24f, h * 0.86f, w * 0.36f, h * 1.08f)
+            }
+            drawPath(
+                path = arcLeft,
+                color = HeroOnDarkPrimary.copy(alpha = 0.08f),
+                style = Stroke(width = hair, cap = StrokeCap.Round),
+            )
+        }
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .height(60.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
         ) {
-            QuranovaBrandLogo(size = 34)
-            Spacer(Modifier.width(12.dp))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "QURANOVA",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                    ),
-                    color = cs.onSurface,
-                    maxLines = 1,
+                Image(
+                    painter = painterResource(id = R.drawable.logo_quranova_mark),
+                    contentDescription = "Logo QURANOVA",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(HeroOnDarkPrimary)
+                        .border(1.5.dp, HeroOnDarkPrimary.copy(alpha = 0.35f), CircleShape),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .then(if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier),
+                ) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cs.onSurfaceVariant,
+                        text = "Hallo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = HeroOnDarkSecondary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = userName.ifBlank { "QURANOVA" },
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = HeroOnDarkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (onSubtitleClick != null) {
-                        Spacer(Modifier.width(4.dp))
-                        Text("▾", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HeroOnDarkSecondary.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (onSubtitleClick != null) {
+                            Spacer(Modifier.width(4.dp))
+                            Text("▾", style = MaterialTheme.typography.labelSmall, color = HeroOnDarkPrimary)
+                        }
                     }
                 }
-            }
-            IconButton(onClick = onMenu, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Rounded.Menu,
-                    contentDescription = "Buka menu",
-                    tint = cs.primary,
-                    modifier = Modifier.size(24.dp),
-                )
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(HeroChipBg)
+                        .border(1.dp, HeroOnDarkPrimary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                        .clickable(onClick = onMenu),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = "Buka menu",
+                        tint = HeroOnDarkPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = cs.outlineVariant)
     }
 }
 

@@ -1,6 +1,7 @@
 package id.quranova.app.data
 
 import id.quranova.app.ui.components.AttendanceKind
+import io.github.jan.supabase.auth.auth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,6 +63,7 @@ object Sync {
         Live.syncing = true
         Live.lastError = null
         Live.applyProfile(profile)
+        runCatching { Cloud.client.auth.awaitInitialization() }
 
         val users = Repo.users()
         val classes = Repo.classes()
